@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        基础知识 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                基础知识
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年9月19日</span>
+                <span style="margin-left: 15px;">📂 分类: 路由与交换</span>
+            </div>
+
+            <article class="article-content">
+                <p>mobaxterm 连接超时</p>
+<pre><code>user-interface console 0
+idle-timeout  60         # 设置了60分钟，设置为0就是永不超时
+</code></pre>
+<p><img src="/static/images/路由与交换/images/image-20231012153604302.png" alt="" class="post-image"></p>
+<h2 id="单播、组播、广播" tabindex="-1"><a class="header-anchor" href="#单播、组播、广播"><span>单播、组播、广播</span></a></h2>
+<p><strong>单播</strong>(unicast)：在计算机网络的传输中，目的地址为单一目标的一种传输方式。它是现今网络应用最为广泛，通常所使用的网络协议或服务大多采用单播传输，例如一切基于 TCP 的协议。举个例子：浏览器连接 web 服务器、qq 与好友聊天</p>
+<p><strong>组播</strong>(multicast)：也叫多播，多点广播或群播。指把信息同时传递给一组目的地址。它使用策略是最高效的，因为消息在每条网络链路上只需传递一次，而且只有在链路分叉的时候，消息才会被复制。举个例子：视频会议</p>
+<p><strong>广播</strong>(broadcast)：是指封包在计算机网络中传输时，目的地址为网络中所有设备的一种传输方式。实际上，这里所说的“所有设备”也是限定在一个范围之中，称为“广播域”。举个例子：有线电视</p>
+<h2 id="交换机和集线器，网管和非网管，二层和三层的区别" tabindex="-1"><a class="header-anchor" href="#交换机和集线器，网管和非网管，二层和三层的区别"><span>交换机和集线器，网管和非网管，二层和三层的区别</span></a></h2>
+<p><strong>集线器和交换机</strong>：</p>
+<table>
+<thead>
+<tr>
+<th><strong>设备类型</strong></th>
+<th><strong>集线器（Hub）</strong></th>
+<th><strong>非网管交换机（Unmanaged Switch）</strong></th>
+<th><strong>网管交换机（Managed Switch）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>工作层级</strong></td>
+<td>OSI 第一层（物理层）</td>
+<td>OSI 第二层（数据链路层）</td>
+<td>OSI 第二层（基础）或第三层（高级功能）</td>
+</tr>
+<tr>
+<td><strong>数据转发方式</strong></td>
+<td>广播到所有端口</td>
+<td>基于 MAC 地址转发到目标端口</td>
+<td>基于 MAC 或 IP 地址智能转发</td>
+</tr>
+<tr>
+<td><strong>带宽分配</strong></td>
+<td>共享带宽（所有端口竞争）</td>
+<td>独享带宽（每端口独立带宽）</td>
+<td>独享带宽，支持流量优先级管理（QoS）</td>
+</tr>
+<tr>
+<td><strong>冲突域</strong></td>
+<td>所有端口在同一冲突域</td>
+<td>每个端口独立冲突域</td>
+<td>每个端口独立冲突域，支持 VLAN 隔离</td>
+</tr>
+<tr>
+<td><strong>功能特性</strong></td>
+<td>无智能功能</td>
+<td>即插即用，无配置功能</td>
+<td>支持 VLAN、STP、QoS、ACL、端口镜像等</td>
+</tr>
+<tr>
+<td><strong>管理能力</strong></td>
+<td>不可管理</td>
+<td>不可管理</td>
+<td>可通过 CLI/Web/SNMP 管理</td>
+</tr>
+<tr>
+<td><strong>适用场景</strong></td>
+<td>已淘汰，仅用于极简单网络</td>
+<td>家庭、小型办公室</td>
+<td>企业网络、数据中心、复杂拓扑环境</td>
+</tr>
+</tbody>
+</table>
+<p><strong>二层交换机和三层交换机</strong>：</p>
+<table>
+<thead>
+<tr>
+<th><strong>特性</strong></th>
+<th><strong>二层交换机</strong></th>
+<th><strong>三层交换机</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>工作层级</strong></td>
+<td>OSI 第二层（数据链路层）</td>
+<td>OSI 第三层（网络层）</td>
+</tr>
+<tr>
+<td><strong>转发依据</strong></td>
+<td>MAC 地址</td>
+<td>IP 地址 + MAC 地址</td>
+</tr>
+<tr>
+<td><strong>核心功能</strong></td>
+<td>局域网内设备互联（同一子网）</td>
+<td>跨子网通信、路由功能</td>
+</tr>
+<tr>
+<td><strong>路由能力</strong></td>
+<td>不支持路由</td>
+<td>支持静态路由、动态路由协议（如 OSPF）</td>
+</tr>
+<tr>
+<td><strong>VLAN 支持</strong></td>
+<td>支持基础 VLAN</td>
+<td>支持跨 VLAN 路由（Inter-VLAN Routing）</td>
+</tr>
+<tr>
+<td><strong>性能需求</strong></td>
+<td>低延迟，适合高速局域网</td>
+<td>高吞吐量，适合复杂网络架构</td>
+</tr>
+<tr>
+<td><strong>典型应用</strong></td>
+<td>同一子网的设备互联</td>
+<td>企业内网核心层、多子网互联</td>
+</tr>
+</tbody>
+</table>
+<p><strong>总结对比</strong>：</p>
+<ol>
+<li><strong>集线器 vs 交换机</strong>
+<ul>
+<li>集线器是“广播”，交换机是“精准投递”。</li>
+<li>集线器共享带宽，交换机独享带宽。</li>
+<li>集线器已淘汰，交换机是主流。</li>
+</ul>
+</li>
+<li><strong>非网管 vs 网管交换机</strong>
+<ul>
+<li>非网管即插即用，适合简单网络；网管交换机支持高级功能（如 VLAN、QoS），适合复杂网络。</li>
+<li>网管交换机可管理，非网管不可配置。</li>
+</ul>
+</li>
+<li><strong>二层 vs 三层交换机</strong>
+<ul>
+<li>二层负责局域网内通信（基于 MAC），三层负责跨子网路由（基于 IP）。</li>
+<li>三层交换机 = 二层交换 + 路由功能，适合企业核心网络。</li>
+</ul>
+</li>
+</ol>
+<p><strong>二层交换机是否可以配置管理 IP 地址</strong>：</p>
+<ol>
+<li><strong>非网管二层交换机</strong>
+<ul>
+<li><strong>无法通过 IP 管理</strong>：仅支持即插即用，无管理接口（如 Web/Telnet/SNMP）。</li>
+<li>管理方式：通常不可管理，或仅能通过物理操作（如硬件复位按钮）。</li>
+</ul>
+</li>
+<li><strong>网管型二层交换机</strong>
+<ul>
+<li><strong>可以通过 IP 地址管理</strong>：需通过 Console 口初始化配置，为交换机分配管理 IP 地址后，即可通过 Telnet/SSH/Web 界面远程管理。</li>
+<li><strong>管理 IP 的层级特殊性</strong>：
+<ul>
+<li>数据转发仍基于 MAC 地址（二层交换），但管理接口通过 IP 协议（三层）实现，属于“带外管理”（独立于数据转发路径）。</li>
+<li>管理 IP 通常绑定到特定 VLAN 或管理端口，不影响数据链路层的核心功能</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<p>交换机级联，堆叠和集群</p>
+<h2 id="ospf" tabindex="-1"><a class="header-anchor" href="#ospf"><span>OSPF</span></a></h2>
+<p>OSPF 是 Open Shortest Path First 的简称。</p>
+<p>OSPF 是一种基于 SPF 算法的链路状态协议，同时 OSPF 也是一种内部网关协议。</p>
+<p>OSPF 支持的网络类型</p>
+<ul>
+<li>广播类型,数据链路层是 Ethernet 等</li>
+<li>点对点 P2P 类型,数据链路层是 PPP、 HDLC 等</li>
+<li>NBMA 类型,数据链路层是帧中继等</li>
+<li>点到多点 P2MP 类型，需手工配置</li>
+</ul>
+<p>在 OSPF 协议中，<strong>必须存在区域 0（骨干区域）</strong>，这是 OSPF 分层设计的核心规则。</p>
+<p>OSPF 报文类型</p>
+<p>Hello 报文：用于建立和维持邻居关系</p>
+<p>DD 报文：描述本地 LSDB 的摘要信息,用于两台路由器进行数据库同步</p>
+<p>LSR 报文：用于向对方请求所需的 LSA。路由器只有在 OSPF 邻居双方成功交换 DD 报文后才会向对方发出 LSR 报文</p>
+<p>LSU 报文：用于向对方发送其所需要的 LSA</p>
+<p>LSAck 报文：用来对收到的 LSA 进行确认</p>
+<p>LSA 类型</p>
+<p>Router-LSA (Type1)：由路由器产生,描述了路由器的链路状态和开销,本区域内传播</p>
+<p>Network-LSA (Type2)：DR 产生，描述本网段的链路状态，本区域内传播</p>
+<p>Network-summary-LSA (Type3)：由 ABR 产生，描述区域内某个网段的路由，区域间传播（除特殊区域）</p>
+<p>ASBR-summary-LSA (Type4)：由 ABR 产生，描述到 ASBR 的路由，非 ASBR 所在的区域传播(除特殊区域)。</p>
+<p>AS-external-LSA (Type5)：由 ASBR 产生，描述到 AS 外部的路由，OSPF 域内传播(除特殊区域)</p>
+<p>NSSA LSA (Type7)：由 ASBR 产生，描述到 AS 外部的路由，仅在 NSSA 区域内传播。</p>
+<pre><code class="language-shell"># 查看所有 OSPF 进程状态
+display ospf brief
+# 查看指定进程（如进程 100）的详细信息
+display ospf 100
+
+undo ospf 1  # 删除整个 OSPF 进程 1 的配置
+
+ospf cost 100 # （接口视图）修改接口下的度量值，影响路由选择
+display ospf int g0/0/0
+
+display ospf peer # 查看 ospf 的邻居
+
+ospf network-type p2p
+
+
+
+</code></pre>
+<h3 id="单区域-ospf-配置" tabindex="-1"><a class="header-anchor" href="#单区域-ospf-配置"><span>单区域 ospf 配置</span></a></h3>
+<p>网络拓扑如下</p>
+<p><img src="/static/images/路由与交换/images/image-20250328173153162.png" alt="" class="post-image"></p>
+<p>R1 配置</p>
+<pre><code class="language-shell">#
+interface GigabitEthernet0/0/0
+ ip address 192.168.1.254 255.255.255.0
+#
+interface GigabitEthernet0/0/1
+ ip address 192.168.255.2 255.255.255.252
+#
+interface GigabitEthernet0/0/2
+#
+interface GigabitEthernet0/0/3
+#
+wlan
+#
+interface NULL0
+#
+interface LoopBack0
+ ip address 192.168.254.1 255.255.255.255
+#
+ospf 1 router-id 192.168.254.1
+ area 0.0.0.0
+  network 192.168.1.0 0.0.0.255
+  network 192.168.255.0 0.0.0.3
+  network 192.168.254.1 0.0.0.0
+#
+</code></pre>
+<p>R2 配置</p>
+<pre><code class="language-shell">#
+interface GigabitEthernet0/0/0
+#
+interface GigabitEthernet0/0/1
+ ip address 192.168.255.1 255.255.255.252
+#
+interface GigabitEthernet0/0/2
+ ip address 192.168.255.5 255.255.255.252
+#
+interface GigabitEthernet0/0/3
+#
+wlan
+#
+interface NULL0
+#
+interface LoopBack0
+ ip address 192.168.254.2 255.255.255.255
+#
+ospf 1 router-id 192.168.254.2
+ area 0.0.0.0
+  network 192.168.255.0 0.0.0.3
+  network 192.168.255.4 0.0.0.3
+  network 192.168.254.2 0.0.0.0
+#
+</code></pre>
+<p>R3 配置</p>
+<pre><code class="language-shell">#
+interface GigabitEthernet0/0/0
+ ip address 192.168.2.254 255.255.255.0
+#
+interface GigabitEthernet0/0/1
+ ip address 192.168.255.6 255.255.255.252
+#
+interface GigabitEthernet0/0/2
+#
+interface GigabitEthernet0/0/3
+#
+wlan
+#
+interface NULL0
+#
+interface LoopBack0
+ ip address 192.168.254.3 255.255.255.255
+#
+ospf 1 router-id 192.168.254.3
+ area 0.0.0.0
+  network 192.168.2.0 0.0.0.255
+  network 192.168.255.4 0.0.0.3
+  network 192.168.254.3 0.0.0.0
+#
+</code></pre>
+<h2 id="stp" tabindex="-1"><a class="header-anchor" href="#stp"><span>STP</span></a></h2>
+<h2 id="rip" tabindex="-1"><a class="header-anchor" href="#rip"><span>RIP</span></a></h2>
+<p>基本配置命令</p>
+<pre><code class="language-shell"># 启用 RIP 进程
+[Huawei] rip 1
+
+# 强制使用 RIPv2
+[Huawei-rip-1] version 2
+
+# 关闭自动汇总（关键！）
+[Huawei-rip-1] undo summary
+
+# 启用认证（生产环境必选）
+[Huawei-rip-1] authentication-mode md5 usual cipher YourPassword
+
+# 宣告网络（按主类地址）
+[Huawei-rip-1] network 172.16.0.0
+[Huawei-rip-1] network 192.168.1.0
+</code></pre>
+<p>宣告网络：network 命令后跟的是主类网络地址，不是子网地址或接口 IP</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>接口 IP</th>
+<th>地址类别</th>
+<th>主类网络</th>
+<th>所需命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>案例 1</td>
+<td>172.16.10.1/24  <br>172.16.20.1/24</td>
+<td>B 类</td>
+<td>172.16.0.0/16</td>
+<td><code>network 172.16.0.0</code></td>
+</tr>
+<tr>
+<td>案例 2</td>
+<td>192.168.1.1/24  <br>192.168.2.1/24</td>
+<td>C 类</td>
+<td>192.168.1.0/24  <br>192.168.2.0/24</td>
+<td><code>network 192.168.1.0</code>  <br><code>network 192.168.2.0</code></td>
+</tr>
+<tr>
+<td>案例 3</td>
+<td>10.1.1.1/24  <br>10.2.2.1/24</td>
+<td>A 类</td>
+<td>10.0.0.0/8</td>
+<td><code>network 10.0.0.0</code></td>
+</tr>
+</tbody>
+</table>
+<p>实验例子</p>
+<p><img src="/static/images/路由与交换/images/image-20250813212708302.png" alt="" class="post-image"></p>
+<p>LSW1 配置</p>
+<pre><code class="language-shell">#
+interface Vlanif10
+ ip address 172.16.10.254 255.255.255.0
+#
+interface Vlanif241
+ ip address 172.16.241.2 255.255.255.0
+#
+interface MEth0/0/1
+#
+interface GigabitEthernet0/0/1
+ port link-type access
+ port default vlan 10
+# 
+interface GigabitEthernet0/0/24
+ port link-type access
+ port default vlan 241
+#
+interface NULL0
+#
+rip 1
+ undo summary
+ version 2
+ network 172.16.0.0
+#
+</code></pre>
+<p>LSW2 配置</p>
+<pre><code class="language-shell">#
+interface Vlanif20
+ ip address 172.16.20.254 255.255.255.0
+#
+interface Vlanif242
+ ip address 172.16.242.2 255.255.255.0
+#
+interface MEth0/0/1
+#
+interface GigabitEthernet0/0/1
+ port link-type access
+ port default vlan 20
+#
+interface GigabitEthernet0/0/24
+ port link-type access
+ port default vlan 242
+#
+interface NULL0
+#
+rip 1
+ undo summary
+ version 2
+ network 172.16.0.0
+#
+</code></pre>
+<p>LSW3 配置</p>
+<pre><code class="language-shell">#
+interface Vlanif241
+ ip address 172.16.241.1 255.255.255.0
+#
+interface Vlanif242
+ ip address 172.16.242.1 255.255.255.0
+#
+interface MEth0/0/1
+#
+interface GigabitEthernet0/0/1
+ port link-type access
+ port default vlan 241
+#
+interface GigabitEthernet0/0/2
+ port link-type access
+ port default vlan 242
+#
+rip 1
+ undo summary
+ version 2
+ network 172.16.0.0
+#
+</code></pre>
+<p>其他常见命令</p>
+<p>参考： <a href="https://support.huawei.com/enterprise/zh/doc/EDOC1000178145/b94acd28">https://support.huawei.com/enterprise/zh/doc/EDOC1000178145/b94acd28</a></p>
+<p>查看启用了 RIP 的接口：<code>display rip 1 interface</code></p>
+<p><img src="/static/images/路由与交换/images/image-20250813214909560.png" alt="" class="post-image"></p>
+<p>查看 RIP 路由信息：<code>display rip 1 route</code></p>
+<p><img src="/static/images/路由与交换/images/image-20250813215043189.png" alt="" class="post-image"></p>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#单播、组播、广播" class="toc-link">单播、组播、广播</a></li><li class="toc-item toc-level-2"><a href="#交换机和集线器，网管和非网管，二层和三层的区别" class="toc-link">交换机和集线器，网管和非网管，二层和三层的区别</a></li><li class="toc-item toc-level-2"><a href="#ospf" class="toc-link">OSPF</a></li><ul><li class="toc-item toc-level-3"><a href="#单区域-ospf-配置" class="toc-link">单区域 ospf 配置</a></li></ul><li class="toc-item toc-level-2"><a href="#stp" class="toc-link">STP</a></li><li class="toc-item toc-level-2"><a href="#rip" class="toc-link">RIP</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

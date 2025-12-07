@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Mac系统使用 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Mac系统使用
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年12月5日</span>
+                <span style="margin-left: 15px;">📂 分类: 操作系统使用</span>
+            </div>
+
+            <article class="article-content">
+                <h2 id="homebrew" tabindex="-1"><a class="header-anchor" href="#homebrew"><span>homebrew</span></a></h2>
+<p>官网： <a href="https://brew.sh/">https://brew.sh/</a></p>
+<pre><code class="language-shell"># 安装脚本，访问官网获得最新命令
+/bin/bash -c &quot;$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)&quot;
+</code></pre>
+<p>Homebrew 的两个术语：</p>
+<ul>
+<li>Formulae：软件包，包括了这个软件的依赖、源码位置及编译方法等</li>
+<li>Casks：已经编译好的应用包，如图形界面程序等</li>
+</ul>
+<p>常见命令： <a href="https://zhuanlan.zhihu.com/p/30704752">https://zhuanlan.zhihu.com/p/30704752</a></p>
+<p>禁止更新 Homebrew</p>
+<p><strong>注意</strong>：Homebrew 只支持当前 Mac 系统的三个大版本。一旦 brew 不支持当前系统（可以使用 <code>brew doctor</code> 命令进行检查），安装软件包就不会直接下载二进制包，而是下载源码编译安装，比较慢和麻烦，并且不保证兼容性和稳定性。所以锁定当前的 brew 版本禁止更新，安装兼容当前系统的软件包即可。</p>
+<p>在 <code>.zshrc</code> 文件写入以下内容：</p>
+<pre><code class="language-shell"># 1. 禁用 Homebrew 自动更新 (防止隐式更新)。Homebrew 在 install 软件时会自动更新至最新版本
+export HOMEBREW_NO_AUTO_UPDATE=1
+# 2. 清除 Bottle 镜像设置，使用官方源
+unset HOMEBREW_BOTTLE_DOMAIN
+# 3. 强制锁定 Formulae 仓库的远程地址 (防止显式更新)
+export HOMEBREW_CORE_GIT_REMOTE=&quot;https://example.com/not-a-brew-repo/homebrew-core.git&quot;
+# === 强制冻结：重定义 brew update 命令 ===
+function brew() {
+    # 如果用户输入了 &quot;brew update&quot;，则阻止执行
+    if [[ &quot;$1&quot; == &quot;update&quot; ]]; then
+        echo &quot;----------------------------------------------------------------------&quot;
+        echo &quot;🚫 ERROR: Homebrew 更新已被系统管理员（您自己）永久禁用！&quot;
+        echo &quot;   您的 macOS 13 版本已不受支持，运行 'brew update' 将破坏您的兼容环境。&quot;
+        echo &quot;   请运行 'brew install &lt;package&gt;' 或 'brew upgrade &lt;package&gt;' 进行维护。&quot;
+        echo &quot;----------------------------------------------------------------------&quot;
+        return 1
+    fi
+    # 如果不是 &quot;brew update&quot;，则执行原始的 brew 命令，不影响其他命令
+    command brew &quot;$@&quot;
+}
+</code></pre>
+<p>更新</p>
+<pre><code class="language-shell">brew update              # 更新 Homebrew 自己，同时更新软件包索引信息
+brew outdated            # 列出可更新的软件
+brew upgrade             # 更新所有已安装的包。慎用
+brew upgrade &lt;package&gt;   # 更新指定包
+
+# 锁定软件包的版本，防止其被自动更新。锁定后，即使执行 brew upgrade 也不会更新该软件包
+brew pin &lt;package&gt;       # 锁定指定包
+brew unpin &lt;package&gt;     # 取消锁定指定包
+</code></pre>
+<p>安装和卸载软件</p>
+<pre><code class="language-shell">brew search &lt;keyword&gt;      # 搜索软件包
+brew install &lt;package&gt;     # 安装某个软件
+brew install node          # 安装 node
+brew install node@18       # 安装指定版本 node
+brew uninstall &lt;package&gt;   # 卸载某个软件包
+</code></pre>
+<p>其他命令</p>
+<pre><code class="language-shell">brew --repo      # 显示 _Homebrew_ 本地的 Git 仓库
+brew --prefix    # 显示 Homebrew_ 安装路径
+brew --cellar    # 显示 Homebrew Cellar 路径
+brew --caskroom  # 显示 Homebrew Caskroom 路径
+brew --cache     # 缓存路径
+brew doctor   # 检查安装是否存在常见问题，并提供修复建议
+
+# 列出已安装的软件
+brew list             # 所有的软件，包括 Formulae  和 Cask
+brew list --formulae  # 所有已安装的 Formulae
+brew list --cask      # 所有已安装的 Casks
+brew list &lt;package&gt;   # 列举某个 Formulate 或 Cask 的详细路径
+brew info            # 显示安装的软件数量、文件数量以及占用空间
+brew info &lt;package&gt;  # 查看某个软件包的信息
+
+# 清理
+brew cleanup            # 清理所有旧版本的包
+brew cleanup &lt;package&gt;  # 清理指定的旧版本包
+brew cleanup -n         # 查看可清理的旧版本包
+
+# 查看软件包的依赖关系
+brew deps git           # 查看 git 的依赖关系
+brew deps --tree git    # 以树形结构显示
+brew deps --installed --tree  # 查看已安装包的依赖
+
+# 软件服务管理
+brew services list                  # 查看使用brew安装的服务列表
+brew services run formula|--all     # 启动服务（仅启动不注册）
+brew services start formula|--all   # 启动服务，并注册
+brew services stop formula|--all    # 停止服务，并取消注册
+brew services restart formula|--all # 重启服务，并注册
+</code></pre>
+<p>第三方仓库管理</p>
+<pre><code class="language-shell">brew tap  # 列出已添加的仓库
+brew tap &lt;user/repo&gt;    # 添加某个仓库
+brew untap &lt;user/repo&gt;  # 移除仓库
+brew update  # 更新所有仓库
+
+## 举例
+## Liberica JDK的GitHub仓库地址：https://github.com/bell-sw/homebrew-liberica
+brew tap bell-sw/liberica     # 添加 Liberica JDK 的仓库。
+brew search jdk               # 可以看到bell-sw/liberica/liberica-jdk11等多个版本
+brew info bell-sw/liberica/liberica-jdk11-full             # 查看软件包信息
+brew install --cask bell-sw/liberica/liberica-jdk24-full   # 安装对应的软件包
+brew uninstall --cask bell-sw/liberica/liberica-jdk24-full # 卸载对应的软件包
+
+</code></pre>
+<h2 id="java-多版本安装" tabindex="-1"><a class="header-anchor" href="#java-多版本安装"><span>java 多版本安装</span></a></h2>
+<p>直接下载安装包进行安装即可</p>
+<p>java 多版本查看命令：<code>/usr/libexec/java_home -V</code></p>
+<pre><code class="language-shell"># java的默认安装位置
+/Library/Java/JavaVirtualMachines/liberica-jdk-8-full.jdk/Contents/Home/bin/java
+/Library/Java/JavaVirtualMachines/liberica-jdk-11-full.jdk/Contents/Home/bin/java
+/Library/Java/JavaVirtualMachines/liberica-jdk-17-full.jdk/Contents/Home/bin/java
+/Library/Java/JavaVirtualMachines/liberica-jdk-21-full.jdk/Contents/Home/bin/java
+</code></pre>
+<p>使用 command 脚本启动 jar 包，避免 Java 版本导致错误</p>
+<pre><code class="language-shell"># 启动冰蝎为例。将这个两行保存到start.command脚本中，赋予执行权限，然后双击即可启动冰蝎，但是会有shell窗口存在，不影响使用。
+cd /Users/bluefox/safetools/Behinder
+/Library/Java/JavaVirtualMachines/liberica-jdk-11-full.jdk/Contents/Home/bin/java -jar Behinder.jar
+</code></pre>
+<h2 id="python-虚拟环境" tabindex="-1"><a class="header-anchor" href="#python-虚拟环境"><span>python 虚拟环境</span></a></h2>
+<p>有些 python 项目会需要安装依赖，为了避免依赖冲突，使用虚拟环境来隔绝项目依赖。</p>
+<p>以 dirsearch 为例。在下载的项目文件夹里（dirsearch 目录）使用命令 <code>python3 -m venv-dirsearch</code> 创建 <code>venv-dirsearch</code> 目录，这个目录就是我们创建的一个虚拟环境。</p>
+<p>激活这个虚拟环境：<code>./venv-dirsearch/bin/activate</code>，然后在进行依赖的安装。但是每次都要进入目录里面，先激活这个虚拟环境才可以运行这个项目，可以在 <code>.zshrc</code> 文件里面定义一个别名，简化一下，如下面两条命令。</p>
+<pre><code class="language-shell">alias dirsearch='python3 /Users/bluefox/safetools/dirsearch/dirsearch.py'
+alias venv-dirsearch='source /Users/bluefox/safetools/dirsearch/venv-dirsearch/bin/activate'
+</code></pre>
+<p>流程：先运行 <code>venv-dirsearch</code> 命令激活对应的虚拟环境，然后就可以正常运行自定义的 dirsearch 命令。</p>
+<p>退出虚拟环境，只需要在终端运行 <code>deactivate</code> 命令即可退出。</p>
+<p>sublime text 4 记住上次打开的文件：将配置文件里的 <code>hot_exit</code> 选项改为 true</p>
+<h2 id="iterm-使用" tabindex="-1"><a class="header-anchor" href="#iterm-使用"><span>iterm 使用</span></a></h2>
+<h3 id="快捷键" tabindex="-1"><a class="header-anchor" href="#快捷键"><span>快捷键</span></a></h3>
+<pre><code class="language-shell">清除当前行：ctrl + u  
+到行首：ctrl + a
+到行尾：ctrl + e
+</code></pre>
+<h3 id="ssh-时自动登录" tabindex="-1"><a class="header-anchor" href="#ssh-时自动登录"><span>ssh 时自动登录</span></a></h3>
+<p>1）使用 sshpass：<code>/usr/local/bin/sshpass -f .passTX ssh -p 22 root@101.43.245.6</code></p>
+<p>sshpass 安装： <a href="https://zhuanlan.zhihu.com/p/458095391">https://zhuanlan.zhihu.com/p/458095391</a></p>
+<p>sshpass 实现 iterm 自动登录：<code>/usr/local/bin/sshpass -p 密码 ssh -p 22 root@ip</code></p>
+<p>2）使用触发器：</p>
+<p>参考： <a href="https://cloud.tencent.com/developer/article/1593867">https://cloud.tencent.com/developer/article/1593867</a></p>
+<p>参考： <a href="https://zhuanlan.zhihu.com/p/69379306">https://zhuanlan.zhihu.com/p/69379306</a></p>
+<h3 id="ssh-保持连接" tabindex="-1"><a class="header-anchor" href="#ssh-保持连接"><span>SSH 保持连接</span></a></h3>
+<pre><code>修改客户端配置
+通过修改客户端设置，以保证连接所有服务器都使用此设置。
+sudo vi /etc/ssh/ssh_config  # 或 ~/.ssh/config
+
+
+# Client每隔 60 秒发送一次请求给 Server，然后 Server响应，从而保持连接。添加这一个就行
+ServerAliveInterval 60
+# Client发出请求后，服务器端没有响应得次数达到3，就自动断开连接，正常情况下，Server 不会不响应
+ServerAliveCountMax 3
+</code></pre>
+<h3 id="触发器的使用" tabindex="-1"><a class="header-anchor" href="#触发器的使用"><span>触发器的使用</span></a></h3>
+<p>1）触发器自动登录</p>
+<p><img src="/static/images/操作系统使用/images/image-20231026063746630.png" alt="" class="post-image"></p>
+<p>也可以不用 Send Text，选择打开密码管理器手动选择密码，安全性更高。</p>
+<p>2）关键词添加高亮显示</p>
+<p>同上，只不过将触发动作改为 Highlight Text，然后配置颜色，例如高亮 ip 地址。</p>
+<p><img src="/static/images/操作系统使用/images/image-20231026064158934.png" alt="" class="post-image"></p>
+<p>3）批量应用 profile 配置</p>
+<p>将某个 profile 配置应用到其它 profile 上面。免得一个一个配置。选择一个 profile，点击下方的这个选项</p>
+<p><img src="/static/images/操作系统使用/images/image-20231026062743713.png" alt="" class="post-image"></p>
+<p>选择要复制的具体配置，例如 Advance，然后选择要复制到哪里，点击 copy 即可。</p>
+<p><img src="/static/images/操作系统使用/images/image-20231026063110910.png" alt="" class="post-image"></p>
+<h3 id="配置-lrzsz" tabindex="-1"><a class="header-anchor" href="#配置-lrzsz"><span>配置 lrzsz</span></a></h3>
+<p>mac 安装：<code>brew install lrzsz</code></p>
+<p>服务器安装：<code>apt install lrzsz</code></p>
+<p>下载 iterm2 脚本（<strong>适配 M1</strong>）</p>
+<pre><code class="language-shell"># 此脚本fork于 https://github.com/snow-sprite/rzsz
+git clone https://github.com/bluefoxqaq/lrzsz-m1-mac.git
+</code></pre>
+<p>将 <code>iterm2-send-zmodem.sh</code> 和 <code>iterm2-recv-zmodem.sh</code> 保存到 <code>/usr/local/bin</code> 目录下，<strong>并赋予执行权限</strong>。</p>
+<p>设置 Iterm2 的 Tirgger 特性，profiles-&gt;default-&gt;editProfiles-&gt;Advanced 中的 Tirgger</p>
+<p>添加两条 trigger，分别设置 Regular expression，Action，Parameters，Instant 如下：</p>
+<pre><code class="language-text">Regular expression: rz waiting to receive.\*\*B0100
+Action: Run Silent Coprocess
+Parameters: /usr/local/bin/iterm2-send-zmodem.sh
+Instant: checked
+
+Regular expression: \*\*B00000000000000
+Action: Run Silent Coprocess
+Parameters: /usr/local/bin/iterm2-recv-zmodem.sh
+Instant: checked
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20241013164433791.png" alt="" class="post-image"></p>
+<p>配置好后，可以在服务器使用</p>
+<ul>
+<li>上传文件：rz</li>
+<li>下载文件：sz file1 file2 file(n)...</li>
+</ul>
+<p>报错问题：这个脚本适配了 m1 mac，其它脚本可能有路径错误。脚本要记得给执行权限。</p>
+<h2 id="查看网关" tabindex="-1"><a class="header-anchor" href="#查看网关"><span>查看网关</span></a></h2>
+<p>1）使用 <code>ip route</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20231116202541395.png" alt="" class="post-image"></p>
+<p>2）使用 <code>netstat -nr</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20231116202716555.png" alt="" class="post-image"></p>
+<p>使用 <code>route</code> 注意：<strong>route 命令在 mac 下不是这么用的</strong>，但是在 linux 下是可以的</p>
+<p><img src="/static/images/操作系统使用/images/image-20231116202842054.png" alt="" class="post-image"></p>
+<h2 id="安装-ftp" tabindex="-1"><a class="header-anchor" href="#安装-ftp"><span>安装 ftp</span></a></h2>
+<pre><code class="language-shell">brew install inetutils
+</code></pre>
+<h2 id="修改-hostname" tabindex="-1"><a class="header-anchor" href="#修改-hostname"><span>修改 hostname</span></a></h2>
+<p>mac 没有 hostname 文件，不能像 Linux 那样直接修改配置文件。可以通过命令修改</p>
+<pre><code class="language-shell">sudo scutil --set HostName yourName  # yourName，新的hostname值
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#homebrew" class="toc-link">homebrew</a></li><li class="toc-item toc-level-2"><a href="#java-多版本安装" class="toc-link">java 多版本安装</a></li><li class="toc-item toc-level-2"><a href="#python-虚拟环境" class="toc-link">python 虚拟环境</a></li><li class="toc-item toc-level-2"><a href="#iterm-使用" class="toc-link">iterm 使用</a></li><ul><li class="toc-item toc-level-3"><a href="#快捷键" class="toc-link">快捷键</a></li><li class="toc-item toc-level-3"><a href="#ssh-时自动登录" class="toc-link">ssh 时自动登录</a></li><li class="toc-item toc-level-3"><a href="#ssh-保持连接" class="toc-link">SSH 保持连接</a></li><li class="toc-item toc-level-3"><a href="#触发器的使用" class="toc-link">触发器的使用</a></li><li class="toc-item toc-level-3"><a href="#配置-lrzsz" class="toc-link">配置 lrzsz</a></li></ul><li class="toc-item toc-level-2"><a href="#查看网关" class="toc-link">查看网关</a></li><li class="toc-item toc-level-2"><a href="#安装-ftp" class="toc-link">安装 ftp</a></li><li class="toc-item toc-level-2"><a href="#修改-hostname" class="toc-link">修改 hostname</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

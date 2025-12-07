@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        JavaScript - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                JavaScript
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2024年7月13日</span>
+                <span style="margin-left: 15px;">📂 分类: 编程</span>
+            </div>
+
+            <article class="article-content">
+                <h2 id="定义变量" tabindex="-1"><a class="header-anchor" href="#定义变量"><span>定义变量</span></a></h2>
+<pre><code class="language-JavaScript">var name = &quot;hello&quot;;  // 定义一个变量
+// let和const
+// let 声明的变量只在 let 命令所在的代码块内有效。
+// const 声明一个只读的常量，一旦声明，常量的值就不能改变。
+</code></pre>
+<h2 id="数据类型" tabindex="-1"><a class="header-anchor" href="#数据类型"><span>数据类型</span></a></h2>
+<p>Number(数值)，String(字符串)，Boolean(布尔)，Undefined，Null，Object</p>
+<p>注意：undefined表示一个声明一个没有赋值的变量，变量只声明的时候值默认是undefined；null表示一个空，变量的值如果想为null,必须手动设置。</p>
+<p>typeof：检测变量的数据类型</p>
+<pre><code class="language-JavaScript">var name = &quot;hello&quot;;
+console.log(typeof(name));  // string
+var age = 18;
+console.log(typeof(age));  // number
+console.log(typeof(x));    // undefined
+</code></pre>
+<h2 id="运算符" tabindex="-1"><a class="header-anchor" href="#运算符"><span>运算符</span></a></h2>
+<pre><code class="language-JavaScript">加(+),减(-),乘(*),除(/),取余(%)
+++ 和 --
+&amp;&amp; 逻辑与运算符;	//同为真(true)，则结果为真(true)。
+|| 逻辑或运算符;	//只要有一个为真(true)，则结果为真(true)。
+！ 逻辑非运算符;  //取相反，当前为真(true)，则结果为假(false)；当前为假(false)，则结果为真(true)。
+&gt; 大于号 ，&lt; 小于号  
+= 大于等于，&lt;= 小于等于  
+== 等于，=== 全等，!= 不等于，!== 不全等
+</code></pre>
+<p>i++和++i 的区别：前者先执行后加1，后者是先加1后执行。</p>
+<pre><code class="language-JavaScript">var a = 3;
+++a; // a的值为4
+var b = 4;
+console.log(a + b++); // 结果为8。这里是先把a和b相加，然后在把b进行加1操作
+console.log(b);       // 结果为5
+</code></pre>
+<pre><code class="language-JavaScript">var a = 3;
+++a; // a的值为4
+var b = 4;
+console.log(a + ++b);  // 结果为9。这里是先把把b进行加1操作，然后在把a和b相加
+console.log(b);        // 结果为5
+</code></pre>
+<p>逻辑运算符优先级：<strong>先进行!，再运行 &amp;&amp; ，再运行 ||</strong></p>
+<p><strong>全等和等于</strong>：<strong>全等比较的是值和类型。等于只是比较值</strong>。因为JS是一种弱类型语言，变量的数据类型存在自动转换。因此，等于，也只是比较的是值。</p>
+<pre><code class="language-JavaScript">var a = 1;
+var b = &quot;1&quot;;
+console.log(a == b); // true  进行类型转换
+console.log(a === b); // false 没有进行类型转换
+// != 不等于，!== 不全等这两个也是同样的道理
+</code></pre>
+<p>运算符的优先级</p>
+<pre><code class="language-txt">1.()优先级最高
+2.一元运算符 ++ ，-- ，！
+3.算术运算符 先 *，/ ，%，后 +， - 。和数学一样先乘除取余后加减。
+4.关系运算符 &gt; ，&lt; ，&gt;= ，&lt;=
+5.相等运算符 == ，=== ，!= ，!==
+6.逻辑运算符 先&amp;&amp; 后 ||
+7.赋值运算 =
+</code></pre>
+<h2 id="流程控制" tabindex="-1"><a class="header-anchor" href="#流程控制"><span>流程控制</span></a></h2>
+<p><strong>顺序结构</strong>：从上到下执行的代码就是顺序结构。  程序默认就是由上到下顺序执行的。</p>
+<p><strong>分支结构</strong>：根据不同的情况及判断，执行对应代码。</p>
+<pre><code class="language-JavaScript">if (判断条件) {  
+    当条件为 true 时执行的代码
+}  else {  
+    当条件不为 true 时执行的代码
+}
+</code></pre>
+<p>例如</p>
+<pre><code class="language-JavaScript">if (1&gt;2){
+	console.log(&quot;条件为真&quot;);
+} else{
+	console.log(&quot;条件为假&quot;);
+}
+</code></pre>
+<p>输出：</p>
+<p><img src="/static/images/编程/images/image-20240712212130233.png" alt="" class="post-image"></p>
+<p><strong>循环结构</strong>：重复执行一段代码。</p>
+<p>for 循环</p>
+<pre><code class="language-JavaScript">for (语句1; 语句2; 语句3) {  
+    被执行的代码块
+}
+</code></pre>
+<p><strong>语句 1</strong> （代码块）开始前执行</p>
+<p><strong>语句 2</strong> 定义运行循环（代码块）的条件</p>
+<p><strong>语句 3</strong> 在循环（代码块）已被执行之后执行</p>
+<p>例如</p>
+<pre><code class="language-JavaScript">for (var i=0; i&lt;5; i++){
+	console.log(i);  // 输出i的值
+}
+</code></pre>
+<p><img src="/static/images/编程/images/image-20240712212454766.png" alt="" class="post-image"></p>
+<p>while 循环</p>
+<pre><code class="language-JavaScript">while (条件) {  // 条件为真，才执行代码
+    需要执行的代码
+}
+</code></pre>
+<p>例如：</p>
+<pre><code class="language-JavaScript">var i = 0;  // 赋予i一个初始值
+while (i&lt;10) {
+	console.log(i);
+	i++;  // 自增
+}
+</code></pre>
+<p>输出</p>
+<p><img src="/static/images/编程/images/image-20240712213010820.png" alt="" class="post-image"></p>
+<p>switch 语句</p>
+<pre><code class="language-JavaScript">switch(n){
+    case 1:
+        执行代码块1
+        break;  // 跳出当前switch语句
+    case 2:
+        执行代码块2
+        break;
+    default:  // default 用来规定匹配不存在时做的事情
+        与 case 1 和 case 2 不同时执行的代码
+}
+</code></pre>
+<p>例如</p>
+<pre><code class="language-JavaScript">        var x = 3;  // x为3
+        switch (x){
+            case 1 :
+                x = 11;s
+                console.log(x);
+                break;
+            case 2 :
+                x = 22;
+                console.log(x);
+                break;
+            case 3 :  // 会在这里匹配到，然后执行这里的代码
+                x = 33;
+                console.log(x);
+                break;
+            case 4 :
+                x = 44;
+                console.log(x);
+                break;
+            case 5 :
+                x = 55;
+                console.log(x);
+                break;
+            default:
+                console.log(&quot;都不是&quot;);
+        }
+</code></pre>
+<p>输出</p>
+<p><img src="/static/images/编程/images/image-20240712214334327.png" alt="" class="post-image"></p>
+<p>如果去掉 <em>break</em>语句，结果输出为</p>
+<p><img src="/static/images/编程/images/image-20240712214445236.png" alt="" class="post-image"></p>
+<p>进入下一个条件，<strong>直到执行到 break 语句</strong>，结束 Switch 语句</p>
+<p>break 和 continue 语句区别</p>
+<p>break ：跳出整个循环，循环直接结束了，运行下一部分的代码。</p>
+<p>continue ：跳过循环中的一次循环，直接进入下一次循环。</p>
+<h2 id="数组" tabindex="-1"><a class="header-anchor" href="#数组"><span>数组</span></a></h2>
+<p>创建数组</p>
+<p>第一种方法</p>
+<pre><code class="language-JavaScript">var array1 = new Array();
+array1[0] = 12;  # 赋值，角标从 0 开始
+array1[1] = &quot;hello&quot;;
+array1[3] = true;
+console.log(array1);
+</code></pre>
+<p><img src="/static/images/编程/images/image-20240712210322993.png" alt="" class="post-image">
+第二种方法</p>
+<pre><code class="language-JavaScript">var array2=new Array(&quot;hello&quot;,&quot;world&quot;,123);
+console.log(array2);
+</code></pre>
+<p><img src="/static/images/编程/images/image-20240712210531025.png" alt="" class="post-image"></p>
+<p>第三种方法</p>
+<pre><code class="language-JavaScript">var array3=[&quot;hello11&quot;,&quot;world11&quot;,12311];
+console.log(array3);
+</code></pre>
+<p><img src="/static/images/编程/images/image-20240712210723043.png" alt="" class="post-image"></p>
+<p>使用循环遍历数组</p>
+<pre><code class="language-JavaScript">var array=[1,2,3,4,5,6,7];
+var len = 0
+
+while(len&lt;array.length){  // array.length,返回数组的长度
+	console.log(array[len])
+	len++;
+}
+</code></pre>
+<p>数组的常用方法：用到的时候查百度</p>
+<h2 id="函数" tabindex="-1"><a class="header-anchor" href="#函数"><span>函数</span></a></h2>
+<p>定义函数的两种方式</p>
+<pre><code class="language-JavaScript">// 第一种
+function function_name(形参1,形参2, …){  // function_name：自定义函数名
+	code;  // 代码
+}
+
+// 第二种（匿名函数）
+var function_name = function(形参1,形参2, …){  
+	code;  
+}
+</code></pre>
+<p>函数的使用</p>
+<pre><code class="language-JavaScript">function test_name (a,b){  // 这里的a和b是形参
+	console.log(a+b);
+}
+
+test_name(1,2);  // 调用test_name函数，其中1和2是实参
+</code></pre>
+<p>输出：</p>
+<p><img src="/static/images/编程/images/image-20240713101402155.png" alt="" class="post-image"></p>
+<p>函数的返回值</p>
+<pre><code class="language-JavaScript">function test_name (a,b){
+	var c = a+b;
+	return c;  // 返回计算后的值
+}
+
+var cc = test_name(11,2);  // 定义cc变量，将函数的返回值赋给cc
+console.log(cc);
+</code></pre>
+<p>注意：</p>
+<ul>
+<li>在执行到 return 之后，后面的代码就不会被执行！！也就是执行完 return 后，函数的调用结束。</li>
+<li>如果没有返回值或返回值为空，则变量接受到的返回值为undefined。</li>
+</ul>
+<p>匿名函数</p>
+<pre><code class="language-JavaScript">var x = function (a, b) {
+	return a * b;
+}
+
+var z = x(4, 3);  // 以变量的形式调用函数
+console.log(z);   // 输出12
+</code></pre>
+<h2 id="对象" tabindex="-1"><a class="header-anchor" href="#对象"><span>对象</span></a></h2>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#定义变量" class="toc-link">定义变量</a></li><li class="toc-item toc-level-2"><a href="#数据类型" class="toc-link">数据类型</a></li><li class="toc-item toc-level-2"><a href="#运算符" class="toc-link">运算符</a></li><li class="toc-item toc-level-2"><a href="#流程控制" class="toc-link">流程控制</a></li><li class="toc-item toc-level-2"><a href="#数组" class="toc-link">数组</a></li><li class="toc-item toc-level-2"><a href="#函数" class="toc-link">函数</a></li><li class="toc-item toc-level-2"><a href="#对象" class="toc-link">对象</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

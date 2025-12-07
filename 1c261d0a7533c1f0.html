@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        代码编辑器软件 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                代码编辑器软件
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年8月25日</span>
+                <span style="margin-left: 15px;">📂 分类: 软件使用</span>
+            </div>
+
+            <article class="article-content">
+                <h1 id="idea-乱码设置" tabindex="-1"><a class="header-anchor" href="#idea-乱码设置"><span>idea 乱码设置</span></a></h1>
+<p>打开设置，将编码设置为 <code>UTF-8</code></p>
+<p><img src="/static/images/软件使用/images/image-20250416214105562.png" alt="" class="post-image"></p>
+<p>打开 Help-&gt;Edit Custom VM Options</p>
+<p><img src="/static/images/软件使用/images/image-20250416214211815.png" alt="" class="post-image"></p>
+<p>在最后一行添加 -Dfile.encoding=UTF-8</p>
+<p><img src="/static/images/软件使用/images/image-20250416214314410.png" alt="" class="post-image"></p>
+<p><strong>然后重启 idea</strong>，再次运行 tomcat 乱码就好了</p>
+<h1 id="idea-settings-设置" tabindex="-1"><a class="header-anchor" href="#idea-settings-设置"><span>idea settings 设置</span></a></h1>
+<h2 id="1、关闭超长代码提示" tabindex="-1"><a class="header-anchor" href="#1、关闭超长代码提示"><span>1、关闭超长代码提示</span></a></h2>
+<p><img src="/static/images/软件使用/images/001.png" alt="" class="post-image"></p>
+<h2 id="2、隐藏对应的后缀文件" tabindex="-1"><a class="header-anchor" href="#2、隐藏对应的后缀文件"><span>2、隐藏对应的后缀文件</span></a></h2>
+<p><img src="/static/images/软件使用/images/002.png" alt="" class="post-image"></p>
+<h2 id="3、自动编译" tabindex="-1"><a class="header-anchor" href="#3、自动编译"><span>3、自动编译</span></a></h2>
+<p>自动编译时在服务器没有运行时才可以使用</p>
+<p>(only works while not running / debugging ----只在不运行/调试时工作)</p>
+<p><img src="/static/images/软件使用/images/003.png" alt="" class="post-image"></p>
+<h2 id="4、快捷代码" tabindex="-1"><a class="header-anchor" href="#4、快捷代码"><span>4、快捷代码</span></a></h2>
+<p><img src="/static/images/软件使用/images/004.png" alt="" class="post-image"></p>
+<h2 id="5、代码提示不区分大小写" tabindex="-1"><a class="header-anchor" href="#5、代码提示不区分大小写"><span>5、代码提示不区分大小写</span></a></h2>
+<p><img src="/static/images/软件使用/images/005.png" alt="" class="post-image"></p>
+<h2 id="6、未保存显示星号" tabindex="-1"><a class="header-anchor" href="#6、未保存显示星号"><span>6、未保存显示星号</span></a></h2>
+<p><img src="/static/images/软件使用/images/006.png" alt="" class="post-image"></p>
+<h2 id="7、单击打开文件" tabindex="-1"><a class="header-anchor" href="#7、单击打开文件"><span>7、单击打开文件</span></a></h2>
+<p><img src="/static/images/软件使用/images/007.png" alt="" class="post-image"></p>
+<h2 id="8、添加注释时默认顶格问题" tabindex="-1"><a class="header-anchor" href="#8、添加注释时默认顶格问题"><span>8、添加注释时默认顶格问题</span></a></h2>
+<p>Settings -&gt; Editor -&gt; Code Style -&gt; Java，在 Code Generation 里面取消勾选两个选项。</p>
+<p>Line commetn at first cloumn     行注释从首行开始     // 取消勾选</p>
+<p>Add a space at comment start    在注释前加一个空格</p>
+<p>Block commetn at first cloumn   块注释从首行开始     // 取消勾选</p>
+<p><img src="/static/images/软件使用/images/008.png" alt="" class="post-image"></p>
+<p>对于其他格式的文件，在 Code Style 里找到需要修改的文件类型，按照上面的方法进行修改即可。</p>
+<h2 id="9、创建类的时候添加作者和时间" tabindex="-1"><a class="header-anchor" href="#9、创建类的时候添加作者和时间"><span>9、创建类的时候添加作者和时间</span></a></h2>
+<pre><code>/**
+ * @Title: ${NAME}
+ * @Author  itmei
+ * @Package ${PACKAGE_NAME}
+ * @Date  ${DATE} ${TIME}
+ * @description: ${description}
+*/
+</code></pre>
+<p>按需求填写</p>
+<p><img src="/static/images/软件使用/images/image-20230709224546578.png" alt="" class="post-image"></p>
+<h2 id="10、去掉界面右侧竖线" tabindex="-1"><a class="header-anchor" href="#10、去掉界面右侧竖线"><span>10、去掉界面右侧竖线</span></a></h2>
+<p><img src="/static/images/软件使用/images/image-20241105205912400.png" alt="" class="post-image"></p>
+<h1 id="idea-快捷键" tabindex="-1"><a class="header-anchor" href="#idea-快捷键"><span>idea 快捷键</span></a></h1>
+<h2 id="1、查看继承关系" tabindex="-1"><a class="header-anchor" href="#1、查看继承关系"><span>1、查看继承关系</span></a></h2>
+<p>选中一个类，按 <em><strong>Ctrl+H</strong></em>，可以快速查看当前所选类的继承关系</p>
+<p>选中一个类，按<em><strong>CTRL+ALT+U</strong></em>，即可生成当前类的继承关系图</p>
+<h2 id="2、查看该类下所有的方法" tabindex="-1"><a class="header-anchor" href="#2、查看该类下所有的方法"><span>2、查看该类下所有的方法</span></a></h2>
+<p>方法一：eclipse 里面有一个 outline 视图，在 idea 里面有&quot;structure&quot;视图与之对应</p>
+<p>win: <em><strong>Ctrl+ F 12</strong></em></p>
+<p>mac: <em><strong>cmd + F 12</strong></em></p>
+<p>效果如图</p>
+<p><img src="/static/images/软件使用/images/011.png" alt="" class="post-image"></p>
+<p>方法二：</p>
+<p>快捷键：<strong><em>Alt+7</em></strong></p>
+<p><img src="/static/images/软件使用/images/009.png" alt="" class="post-image"></p>
+<p>效果如图</p>
+<p><img src="/static/images/软件使用/images/010.png" alt="" class="post-image"></p>
+<h2 id="3、自动生成构造方法" tabindex="-1"><a class="header-anchor" href="#3、自动生成构造方法"><span>3、自动生成构造方法</span></a></h2>
+<p>右键选择 generate（或 Alt+insert），选择第一个，出现下图</p>
+<p><img src="/static/images/软件使用/images/012.png" alt="" class="post-image"></p>
+<p><img src="/static/images/软件使用/images/013.png" alt="" class="post-image"></p>
+<h2 id="4、idea-批量修改变量名" tabindex="-1"><a class="header-anchor" href="#4、idea-批量修改变量名"><span>4、IDEA 批量修改变量名</span></a></h2>
+<p>快捷键：<em><strong>Shift  +  F 6</strong></em></p>
+<p>或者点击变量-&gt;右键-&gt;Refactor-&gt;Rename</p>
+<h2 id="5、代码格式化快捷键" tabindex="-1"><a class="header-anchor" href="#5、代码格式化快捷键"><span>5、代码格式化快捷键</span></a></h2>
+<p><em><strong>Ctrl+Alt+L</strong></em></p>
+<h2 id="6、继承父类后重写方法快捷键" tabindex="-1"><a class="header-anchor" href="#6、继承父类后重写方法快捷键"><span>6、继承父类后重写方法快捷键</span></a></h2>
+<p><em><strong>Ctrl+o</strong></em>  注意光标在继承的父类名后</p>
+<h2 id="注：其它编程快捷键" tabindex="-1"><a class="header-anchor" href="#注：其它编程快捷键"><span>注：其它编程快捷键</span></a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">快捷键</th>
+<th style="text-align:left">作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">Ctrl + Y</td>
+<td style="text-align:left">删除光标所在行或删除选中的行 （必备）</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl + D</td>
+<td style="text-align:left">复制光标所在行或复制选择内容，并把复制内容插入光标位置下面 （必备）</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl + Shift+/</td>
+<td style="text-align:left">块注释</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl + I</td>
+<td style="text-align:left">实现方法</td>
+</tr>
+</tbody>
+</table>
+<h1 id="页面布局" tabindex="-1"><a class="header-anchor" href="#页面布局"><span>页面布局</span></a></h1>
+<h2 id="将工具栏移动到左边" tabindex="-1"><a class="header-anchor" href="#将工具栏移动到左边"><span>将工具栏移动到左边</span></a></h2>
+<p><img src="/static/images/软件使用/images/image-20230512151022148.png" alt="" class="post-image"></p>
+<p>勾选 Toolbar 选项</p>
+<p><img src="/static/images/软件使用/images/image-20230512150920386.png" alt="" class="post-image"></p>
+<h2 id="图标含义" tabindex="-1"><a class="header-anchor" href="#图标含义"><span>图标含义</span></a></h2>
+<p><a href="https://www.cnblogs.com/luzhanshi/p/13238019.html">IDEA最全图标详解 - 指尖下的世界 - 博客园 (cnblogs.com)</a></p>
+<p>调试图标含义： <a href="https://blog.csdn.net/qq_36291868/article/details/122514155">https://blog.csdn.net/qq_36291868/article/details/122514155</a></p>
+<h1 id="安装和配置" tabindex="-1"><a class="header-anchor" href="#安装和配置"><span>安装和配置</span></a></h1>
+<p>注意：idea 配置有 <strong>settings</strong> 和 <strong>new projects setup</strong> 两个。第一个是全局设置，第二个是创建项目时的设置。Setting 中配置的属性，都只对当前项目生效！！！</p>
+<p><em>新建项目的时候，项目配置采用的是默认设置，这也就是我们每次新建 maven 项目，每次都要重新配置 maven 的原因。需要更改这个，不然还是采用默认的 maven 设置</em></p>
+<p><img src="/static/images/软件使用/images/image-20230530082909000.png" alt="" class="post-image"></p>
+<h2 id="maven-配置" tabindex="-1"><a class="header-anchor" href="#maven-配置"><span>Maven 配置</span></a></h2>
+<p>骨架选择</p>
+<ul>
+<li><code>maven-archetype-quickstart</code>：如果你只是想创建一个普通的 Java 项目（例如学习、测试或小型工具开发），这是默认选择。</li>
+</ul>
+<p><img src="/static/images/软件使用/images/image-20250717090427276.png" alt="" class="post-image"></p>
+<ul>
+<li><code>maven-archetype-webapp</code>：一个简单的 Java Web 应用程序</li>
+</ul>
+<p><img src="/static/images/软件使用/images/image-20250717090719123.png" alt="" class="post-image"></p>
+<ul>
+<li><code>maven-archetype-archetype</code>：如果你需要为团队或企业定义统一的项目模板（例如预置 Spring Boot 配置、代码规范检查工具等），则用它生成自定义 Archetype，后续通过该模板创建项目。</li>
+</ul>
+<h3 id="环境变量配置" tabindex="-1"><a class="header-anchor" href="#环境变量配置"><span>环境变量配置</span></a></h3>
+<pre><code class="language-properties">MAVEN_HOME=D:\program\java\apache-maven-rep-3.8.4
+Path=%MAVEN_HOME%\bin
+</code></pre>
+<p>配置本地仓库位置：在 <code>settings.xml</code> 文件中 localRepository 标签中设置</p>
+<pre><code class="language-xml">  &lt;!-- localRepository
+   | The path to the local repository maven will use to store artifacts.
+   |
+   | Default: ${user. home}/. m 2/repository
+  &lt;localRepository&gt;/path/to/local/repo&lt;/localRepository&gt;
+  --&gt;
+   &lt;!-- 配置本地仓库位置--&gt;
+  &lt;localRepository&gt;D:\program\java\apache-maven-rep-3.8.4\repository&lt;/localRepository&gt;
+</code></pre>
+<p>修改 maven 镜像地址：在 <code>settings.xml</code> 文件中 mirrors 标签中添加阿里源</p>
+<pre><code class="language-xml">&lt;mirrors&gt;
+ &lt;mirror&gt;
+    &lt;id&gt;aliyunmaven&lt;/id&gt;
+    &lt;mirrorOf&gt;*&lt;/mirrorOf&gt;
+    &lt;name&gt;阿里云公共仓库&lt;/name&gt;
+    &lt;url&gt;https://maven. aliyun. com/repository/public&lt;/url&gt;
+&lt;/mirror&gt;
+&lt;/mirrors&gt;
+</code></pre>
+<p>配置默认的 jdk</p>
+<pre><code class="language-xml">&lt;profile&gt;
+    &lt;id&gt;jdk-1.8&lt;/id&gt;
+    &lt;activation&gt;
+        &lt;activeByDefault&gt;true&lt;/activeByDefault&gt;
+        &lt;jdk&gt;1.8&lt;/jdk&gt;
+    &lt;/activation&gt;
+    &lt;properties&gt;
+        &lt;maven.compiler.source&gt;1.8&lt;/maven.compiler.source&gt;
+        &lt;maven.compiler.target&gt;1.8&lt;/maven.compiler.target&gt;
+        &lt;maven.compiler.compilerVersion&gt;1.8&lt;/maven.compiler.compilerVersion&gt;
+    &lt;/properties&gt;
+&lt;/profile&gt;
+
+</code></pre>
+<h3 id="idea-设置" tabindex="-1"><a class="header-anchor" href="#idea-设置"><span>idea 设置</span></a></h3>
+<p><img src="/static/images/软件使用/images/image-20230529220038248.png" alt="" class="post-image"></p>
+<p>不联网时使用本地仓库：<code>-DarchetypeCatalog=internal</code></p>
+<p><img src="/static/images/软件使用/images/image-20230529220129805.png" alt="" class="post-image"></p>
+<h3 id="问题" tabindex="-1"><a class="header-anchor" href="#问题"><span>问题</span></a></h3>
+<p>1）maven 项目运行报错：<code>JAVA: 错误: 不支持发行版本 5</code></p>
+<p>方法值一：在 pom 文件中添加如下内容</p>
+<pre><code class="language-xml">&lt;properties&gt;  
+  &lt;project.build.sourceEncoding&gt;UTF-8&lt;/project.build.sourceEncoding&gt;  
+  &lt;maven.compiler.source&gt;11&lt;/maven.compiler.source&gt;  
+  &lt;maven.compiler.target&gt;11&lt;/maven.compiler.target&gt;  
+&lt;/properties&gt;
+</code></pre>
+<p>2）用 idea 新建了一个 maven 的 java 项目，执行 main 方法时总是带有 maven 编译过程，如下图，可以正常输出结果</p>
+<p><img src="/static/images/软件使用/images/image-20250717082457307.png" alt="" class="post-image"></p>
+<p>经过排查发现，原来是项目运行托管给了 maven 导致的，去掉即可</p>
+<p><img src="/static/images/软件使用/images/image-20250717082807021.png" alt="" class="post-image"></p>
+<h2 id="gradle-配置" tabindex="-1"><a class="header-anchor" href="#gradle-配置"><span>Gradle 配置</span></a></h2>
+<p>参考： <a href="https://blog.csdn.net/iot_ai/article/details/106617626">https://blog.csdn.net/iot_ai/article/details/106617626</a></p>
+<h3 id="设置环境变量" tabindex="-1"><a class="header-anchor" href="#设置环境变量"><span>设置环境变量</span></a></h3>
+<pre><code class="language-properties">GRADLE_HOME=D:\program\java\gradle-rep-7.4
+GRADLE_USER_HOME=D:\program\java\gradle-rep-7.4\repository
+Path=%GRADLE_HOME%\bin
+# 测试是否成功 gradle -v
+</code></pre>
+<h3 id="idea-配置" tabindex="-1"><a class="header-anchor" href="#idea-配置"><span>idea 配置</span></a></h3>
+<p><img src="/static/images/软件使用/images/image-20230529222336509.png" alt="" class="post-image"></p>
+<h3 id="问题-1" tabindex="-1"><a class="header-anchor" href="#问题-1"><span>问题</span></a></h3>
+<p>报错：app is currently compiled against android-32.</p>
+<p>解决：修改 app 目录下 <code>build. gradle</code> 文件中的 compileSdk 为对应版本。哪个不对改哪个</p>
+<pre><code class="language-properties">distributionBase=GRADLE_USER_HOME  
+distributionPath=wrapper/dists  
+distributionUrl=https\://services. gradle. org/distributions/gradle-7.3.3-bin. zip  
+zipStoreBase=GRADLE_USER_HOME  
+zipStorePath=wrapper/dists
+</code></pre>
+<h2 id="idea-创建-web-项目" tabindex="-1"><a class="header-anchor" href="#idea-创建-web-项目"><span>idea 创建 web 项目</span></a></h2>
+<p>参考： <a href="https://blog.csdn.net/stony3/article/details/129293286">https://blog.csdn.net/stony3/article/details/129293286</a></p>
+<p>新建 web 项目</p>
+<p>配置 tomcat</p>
+<p>实现 servlet</p>
+<p>注解 WebServlet 的使用：​ Servlet 3.0 提供了注解 (annotation)，我们可以不用再 web. xml 里面配置 servlet，只需要加上@WebServlet 注解就可以修改该 servlet 的属性了。web. xml 可以配置的 servlet 属性，在@WebServlet 中都可以配置。</p>
+<pre><code class="language-java">@WebServlet (name = &quot;Servlet 01&quot;, value = &quot;/Servlet 01&quot;)
+</code></pre>
+<p><em>注意</em>：导入 lib 的时候要把整个 tomcat 的 lib 目录导入，不要只导入 <code>servlet-api.jar</code> 这一个</p>
+<h1 id="问题-2" tabindex="-1"><a class="header-anchor" href="#问题-2"><span>问题</span></a></h1>
+<p>1、打开项目时 java 文件图标是灰色的并且带有橙色的时钟小图标</p>
+<p>项目根目录问题，打开项目结构，选择 Modules，删除项目根目录，重新选择当前项目的目录，选择 jdk 版本，点击应用即可。</p>
+<p>2、java: 警告: 源发行版 11 需要目标发行版 11</p>
+<p>参考： <a href="https://blog.csdn.net/qzw752890913/article/details/116031280">https://blog.csdn.net/qzw752890913/article/details/116031280</a></p>
+<p>3、idea find usage 查找不全</p>
+<p>在设置中选择项目范围</p>
+<p><img src="/static/images/软件使用/images/image-20240120191605221.png" alt="" class="post-image"></p>
+<p>4、idea 中 output 中文乱码</p>
+<p>修改设置，重启 idea</p>
+<p><img src="/static/images/软件使用/images/image-20240227174917993.png" alt="" class="post-image"></p>
+<p>修改 Tomcat 文件配置：apache-tomcat-9.0.54 中 conf 目录下的 logging. properties 文件</p>
+<p><img src="/static/images/软件使用/images/image-20240227175114909.png" alt="" class="post-image"></p>
+<p>5、spring boot 项目 java 最低版本为 17</p>
+<p>参考： <a href="https://blog.csdn.net/a3562323/article/details/134726309">https://blog.csdn.net/a3562323/article/details/134726309</a></p>
+<p>原因是 spring2 在 23 年 11 月 24 日停止维护了，所以通过 spring 来创建，没有 spring2，只有 spring3+，最低 jdk 版本也是 17</p>
+<p>要是还想用spring2，可以更换Server Url,默认是spring的服务器地址 <code>start.spring.io</code>,  现在更换成阿里云的 <code>https://start.aliyun.com</code> ，更换以后，就可以选择 8 或者 11 了</p>
+<h1 id="vscode" tabindex="-1"><a class="header-anchor" href="#vscode"><span>Vscode</span></a></h1>
+<h2 id="快捷键" tabindex="-1"><a class="header-anchor" href="#快捷键"><span>快捷键</span></a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">快捷键</th>
+<th style="text-align:center">作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">Ctrl+？/（Ctrl+/）</td>
+<td style="text-align:center">添加单行注释</td>
+</tr>
+<tr>
+<td style="text-align:center">Alt+Shift+A</td>
+<td style="text-align:center">块注释</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl+B</td>
+<td style="text-align:center">隐藏/显示侧边栏</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl+J</td>
+<td style="text-align:center">显示/隐藏控制台</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl+N</td>
+<td style="text-align:center">新建文件</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl+W</td>
+<td style="text-align:center">关闭当前文件</td>
+</tr>
+<tr>
+<td style="text-align:center">Alt+方向键上</td>
+<td style="text-align:center">将代码向上移动</td>
+</tr>
+<tr>
+<td style="text-align:center">Alt+方向键下</td>
+<td style="text-align:center">将代码向下移动</td>
+</tr>
+<tr>
+<td style="text-align:center">Alt+Shift+方向键上</td>
+<td style="text-align:center">将代码向上复制</td>
+</tr>
+<tr>
+<td style="text-align:center">Alt+Shift+方向键下</td>
+<td style="text-align:center">将代码向下复制</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl+Shift+K</td>
+<td style="text-align:center">删除整行（与搜狗输入法冲突，可以禁用搜狗快捷键）</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl+左右方向键</td>
+<td style="text-align:center">在单词之间移动光标</td>
+</tr>
+<tr>
+<td style="text-align:center">Pgup</td>
+<td style="text-align:center">光标移动到文件第一行首</td>
+</tr>
+<tr>
+<td style="text-align:center">Pgdo</td>
+<td style="text-align:center">光标移动到文件最后一行末</td>
+</tr>
+<tr>
+<td style="text-align:center">Home</td>
+<td style="text-align:center">光标移动到行首</td>
+</tr>
+<tr>
+<td style="text-align:center">End</td>
+<td style="text-align:center">光标移动到行尾</td>
+</tr>
+<tr>
+<td style="text-align:center">Shift  + Alt + F</td>
+<td style="text-align:center">自动格式化代码</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl+~</td>
+<td style="text-align:center">打开终端</td>
+</tr>
+<tr>
+<td style="text-align:center">Ctrl+Shift +~</td>
+<td style="text-align:center">新建一个终端</td>
+</tr>
+</tbody>
+</table>
+<h2 id="安装插件" tabindex="-1"><a class="header-anchor" href="#安装插件"><span>安装插件</span></a></h2>
+<p><em>Chinese (Simplified) Language Pack for Visual Studio Code</em>：适用于 VS Code 的中文（简体）语言包</p>
+<p><img src="/static/images/软件使用/images/image-20230402213705229.png" alt="" class="post-image"></p>
+<p><em>open in browser</em>：这允许您在默认浏览器或应用程序中打开当前文件。</p>
+<p><em>Path Intellisense</em>：路径智能感知，自动完成文件名。</p>
+<p><img src="/static/images/软件使用/images/image-20230402213846108.png" alt="" class="post-image"></p>
+<p><em>vscode-icons</em>：vscode 的文件图标</p>
+<p><img src="/static/images/软件使用/images/image-20230402213910260.png" alt="" class="post-image"></p>
+<p><em>Bracket Pair Colorizer</em>：此扩展允许匹配的括号进行颜色匹配</p>
+<p><img src="/static/images/软件使用/images/image-20230402213939952.png" alt="" class="post-image"></p>
+<p><em>Prettier - Code formatter</em>：代码格式化插件（Alt+Shift+F）</p>
+<p><img src="/static/images/软件使用/images/image-20230402214019962.png" alt="" class="post-image"></p>
+<p>自动格式化保持 4 个空格缩进，打开 prettier 的扩展设置</p>
+<p><img src="/static/images/软件使用/images/image-20230402214051076.png" alt="" class="post-image"></p>
+<p><em>Auto Rename Tag</em>：自动同步标签名</p>
+<p><img src="/static/images/软件使用/images/image-20230402214127660.png" alt="" class="post-image"></p>
+<p><em>Auto Close Tag</em>：自动关闭标签</p>
+<p><img src="/static/images/软件使用/images/image-20230402214250796.png" alt="" class="post-image"></p>
+<p><em>Live Server</em>：vs code 编写的代码在浏览器自动刷新显示</p>
+<p><img src="/static/images/软件使用/images/image-20230402214322242.png" alt="" class="post-image"></p>
+<h2 id="使用问题" tabindex="-1"><a class="header-anchor" href="#使用问题"><span>使用问题</span></a></h2>
+<p>打开 txt 文本时，换行的文本无法顶格显示</p>
+<p><img src="/static/images/软件使用/images/image-20250629182917375.png" alt="" class="post-image"></p>
+<p>修改 <code>Wrapping Indent</code> 为 none</p>
+<p><img src="/static/images/软件使用/images/Snipaste_2025-06-28_17-56-49.png" alt="" class="post-image"></p>
+<p>开启自动换行：修改 <code>Word Wrap</code> 为 on</p>
+<p><img src="/static/images/软件使用/images/image-20250629183156861.png" alt="" class="post-image"></p>
+<h1 id="pycharm-使用" tabindex="-1"><a class="header-anchor" href="#pycharm-使用"><span>Pycharm 使用</span></a></h1>
+<p><img src="/static/images/软件使用/images/image-20231018212228230.png" alt="" class="post-image"></p>
+<h1 id="datagrip" tabindex="-1"><a class="header-anchor" href="#datagrip"><span>datagrip</span></a></h1>
+<p>禁用自动更新数据库表。</p>
+<p>原因：其默认设定，每次更新数据库结构时都会自动更新 Schemas 。不幸的是，DataGrip 的 introspect schemas 功能有严重的性能问题，数据库有一百多个表格的情况下，同步可能要花费几十分钟，还可能耗尽服务器内存。</p>
+<p><img src="/static/images/软件使用/images/image-20240414000908483.png" alt="" class="post-image"></p>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#1、关闭超长代码提示" class="toc-link">1、关闭超长代码提示</a></li><li class="toc-item toc-level-2"><a href="#2、隐藏对应的后缀文件" class="toc-link">2、隐藏对应的后缀文件</a></li><li class="toc-item toc-level-2"><a href="#3、自动编译" class="toc-link">3、自动编译</a></li><li class="toc-item toc-level-2"><a href="#4、快捷代码" class="toc-link">4、快捷代码</a></li><li class="toc-item toc-level-2"><a href="#5、代码提示不区分大小写" class="toc-link">5、代码提示不区分大小写</a></li><li class="toc-item toc-level-2"><a href="#6、未保存显示星号" class="toc-link">6、未保存显示星号</a></li><li class="toc-item toc-level-2"><a href="#7、单击打开文件" class="toc-link">7、单击打开文件</a></li><li class="toc-item toc-level-2"><a href="#8、添加注释时默认顶格问题" class="toc-link">8、添加注释时默认顶格问题</a></li><li class="toc-item toc-level-2"><a href="#9、创建类的时候添加作者和时间" class="toc-link">9、创建类的时候添加作者和时间</a></li><li class="toc-item toc-level-2"><a href="#10、去掉界面右侧竖线" class="toc-link">10、去掉界面右侧竖线</a></li><li class="toc-item toc-level-2"><a href="#1、查看继承关系" class="toc-link">1、查看继承关系</a></li><li class="toc-item toc-level-2"><a href="#2、查看该类下所有的方法" class="toc-link">2、查看该类下所有的方法</a></li><li class="toc-item toc-level-2"><a href="#3、自动生成构造方法" class="toc-link">3、自动生成构造方法</a></li><li class="toc-item toc-level-2"><a href="#4、idea-批量修改变量名" class="toc-link">4、IDEA 批量修改变量名</a></li><li class="toc-item toc-level-2"><a href="#5、代码格式化快捷键" class="toc-link">5、代码格式化快捷键</a></li><li class="toc-item toc-level-2"><a href="#6、继承父类后重写方法快捷键" class="toc-link">6、继承父类后重写方法快捷键</a></li><li class="toc-item toc-level-2"><a href="#注：其它编程快捷键" class="toc-link">注：其它编程快捷键</a></li><li class="toc-item toc-level-2"><a href="#将工具栏移动到左边" class="toc-link">将工具栏移动到左边</a></li><li class="toc-item toc-level-2"><a href="#图标含义" class="toc-link">图标含义</a></li><li class="toc-item toc-level-2"><a href="#maven-配置" class="toc-link">Maven 配置</a></li><ul><li class="toc-item toc-level-3"><a href="#环境变量配置" class="toc-link">环境变量配置</a></li><li class="toc-item toc-level-3"><a href="#idea-设置" class="toc-link">idea 设置</a></li><li class="toc-item toc-level-3"><a href="#问题" class="toc-link">问题</a></li></ul><li class="toc-item toc-level-2"><a href="#gradle-配置" class="toc-link">Gradle 配置</a></li><ul><li class="toc-item toc-level-3"><a href="#设置环境变量" class="toc-link">设置环境变量</a></li><li class="toc-item toc-level-3"><a href="#idea-配置" class="toc-link">idea 配置</a></li><li class="toc-item toc-level-3"><a href="#问题" class="toc-link">问题</a></li></ul><li class="toc-item toc-level-2"><a href="#idea-创建-web-项目" class="toc-link">idea 创建 web 项目</a></li><li class="toc-item toc-level-2"><a href="#快捷键" class="toc-link">快捷键</a></li><li class="toc-item toc-level-2"><a href="#安装插件" class="toc-link">安装插件</a></li><li class="toc-item toc-level-2"><a href="#使用问题" class="toc-link">使用问题</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Nmap - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Nmap
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2024年3月21日</span>
+                <span style="margin-left: 15px;">📂 分类: 安全工具使用</span>
+            </div>
+
+            <article class="article-content">
+                <h1 id="dirsearch" tabindex="-1"><a class="header-anchor" href="#dirsearch"><span>dirsearch</span></a></h1>
+<p>下载地址： <a href="https://github.com/maurosoria/dirsearch">https://github.com/maurosoria/dirsearch</a></p>
+<p>进入下载解压后的目录中，打开cmd，运行安装脚本</p>
+<pre><code class="language-shell">pip3 install -r requirements.txt
+python setup.py install
+</code></pre>
+<p>其中，db 文件夹为自带字典文件夹；reports 为扫描日志文件夹；<a href="http://dirsearch.py">dirsearch.py</a> 为主程序文件；</p>
+<p>常用命令参数</p>
+<p><strong>注意</strong>：在做扫描时太快会扫不出来</p>
+<p>格式： python <a href="http://dirsearch.py">dirsearch.py</a> 参数</p>
+<p>常用参数列表：</p>
+<p><strong>-c</strong>：指定cookie扫描</p>
+<pre><code class="language-shell">dirsearch -u http://127.0.0.1-c &quot;user=Mo60;&quot;
+</code></pre>
+<p><strong>-e</strong>：指定需要扫描的文件名 例如：-e php 如果不知道即所有 -e *</p>
+<pre><code class="language-shell">dirsearch -u http://127.0.0.1 -e php
+# dirsearch默认只会替换字典中%EXT%为指定的extensions 如-e php Wishlist.%EXT%--&gt;Wishlist.php
+</code></pre>
+<p>-<strong>s</strong>：每一秒扫描一次</p>
+<pre><code class="language-shell">dirsearch -u http://127.0.0.1 -s 1
+</code></pre>
+<p><strong>-t</strong>：指定线程数（默认为10）（如果扫不出来就把线程弄的越低越好0.5也可以）</p>
+<pre><code class="language-shell">dirsearch -u http://127.0.0.1 -t 2
+</code></pre>
+<p><strong>-w</strong>：指定自定义的字典文件路径</p>
+<pre><code class="language-shell">dirsearch -u http://127.0.0.1 -w /root/php.txt
+</code></pre>
+<p><strong>-x</strong>：排除的响应状态码(以逗号分隔,支持指定范围) 如(-x 301,500-599)</p>
+<p><strong>-i</strong>：保留的响应状态码(以逗号分隔,支持指定范围) 如(-i 200,300-399)</p>
+<p><strong>--random-agents</strong>：使用随机ua头</p>
+<pre><code class="language-shell">dirsearch -u http://127.0.0.1 --random-agents
+</code></pre>
+<p><strong>-r</strong>：递归扫描</p>
+<pre><code class="language-shell">dirsearch -u http://127.0.0.1 -r 3
+</code></pre>
+<p>输出参数：</p>
+<p><strong>-o FILE, --output=FILE</strong>：输出文件的文件地址</p>
+<p><strong>--format=FORMAT</strong>：Report format (Available: simple, plain, json, xml, md, csv, html) simple：简单输出文件，只找到路径 plain：纯文本输出文件，找到带有状态代码的路径</p>
+<p>例如：<code>python dirsearch.py -u http://192.168.56.101/pikachu -e php --format=simple -o D:\11.txt</code></p>
+<p>其它参数参考： <a href="https://blog.csdn.net/qq_43936524/article/details/115271837">https://blog.csdn.net/qq_43936524/article/details/115271837</a></p>
+<h1 id="nmap" tabindex="-1"><a class="header-anchor" href="#nmap"><span>nmap</span></a></h1>
+<h2 id="常用命令" tabindex="-1"><a class="header-anchor" href="#常用命令"><span>常用命令</span></a></h2>
+<p>扫描前10个常用端口</p>
+<pre><code class="language-shell">nmap 192.168.0.101 --top-ports 10
+</code></pre>
+<p>显示开放的端口</p>
+<pre><code class="language-shell">namp 192.168.0.101 --open
+</code></pre>
+<p>显示原因（为什么端口关闭/开放）</p>
+<pre><code class="language-shell">nmap 192.168.0.101 --reason
+</code></pre>
+<p><strong>-e</strong> ：指定网卡</p>
+<pre><code class="language-shell">nmap 192.168.0.101 -e eth0
+</code></pre>
+<p><strong>-n</strong> ：关闭dns反向域名解析</p>
+<pre><code class="language-shell">nmap 192.168.0.101 -n
+</code></pre>
+<p>多个ip地址扫描</p>
+<pre><code class="language-shell"># 方式一
+nmap 192.168.0.101,192.168.0.102,192.168.0.103
+# 方拾二
+nmap 192.168.0.101-103
+# 方式三
+nmap -iL ip地址.txt
+</code></pre>
+<p>不扫描指定ip地址</p>
+<pre><code class="language-shell">nmap 多个IP地址 --exclude IP地址,…..
+nmap 多个IP地址 --excludeflie ip地址.txt
+</code></pre>
+<p><strong>-p</strong> ：扫描指定端口</p>
+<pre><code class="language-shell">nmap IP地址 -p 22,88,45,…… --其他参数
+nmap IP地址 -p 22-100,48,…… --其他参数
+nmap IP地址 -p 【扫描全部端口 0~65535】
+</code></pre>
+<p><strong>--exclude-ports</strong> ：设置扫描要排除的端口</p>
+<p>Nmap的6种端口状态：</p>
+<table>
+<thead>
+<tr>
+<th>Open</th>
+<th>开放状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Closed</td>
+<td>关闭状态</td>
+</tr>
+<tr>
+<td>Filtered</td>
+<td>过滤状态（可能被过滤，可能网络阻塞）</td>
+</tr>
+<tr>
+<td>Unfiltered</td>
+<td>未被过滤状态（可以访问，但未知端口处于开放还是关闭状态</td>
+</tr>
+<tr>
+<td>Open|Filtered</td>
+<td>开放还是过滤的</td>
+</tr>
+<tr>
+<td>Closed|Filtered</td>
+<td>不能确定端口事关闭还是被过滤的</td>
+</tr>
+</tbody>
+</table>
+<p>-sV： 探测开启的端口来获取服务、版本信息</p>
+<p>-A：一次扫描包含系统探测、版本探测、脚本扫描和跟踪扫描</p>
+<p>-O（大写）：检测目标操作系统，尝试识别远程操作系统</p>
+<p>-iL：扫描文件里的IP  ## nmap -iL ip.txt</p>
+<p>-v 详细输出扫描情况.</p>
+<h2 id="扫描模式介绍" tabindex="-1"><a class="header-anchor" href="#扫描模式介绍"><span>扫描模式介绍</span></a></h2>
+<h3 id="主机扫描" tabindex="-1"><a class="header-anchor" href="#主机扫描"><span>主机扫描</span></a></h3>
+<p><strong>-sP</strong>：ping扫描</p>
+<p>Ping扫描只进行ping，然后显示出在线的主机。使用该选项扫描，可以轻易获取目标信息而不会被轻易发现。在默认情况下，Nmap会发行一个ICMP回声请求和一个TCP报文到目标端口。</p>
+<p>Ping扫描的优点是不会返回太多的信息，且是一种非常高效的扫描方式判断局域网中存活的主机。</p>
+<p><strong>-P0</strong>（零）：无ping扫描</p>
+<p>无Ping扫描通常用于防火墙禁止Ping的情况下，它能确定正在运行的机器。</p>
+<p>默认情况下，Nmap只对正在运行的主机进行高强度的探测，如端口扫描、版本探测或操作系统探测。用P0会使Nmap对每一个指定的的目标IP进行所要求的扫描，这可以穿透防火墙，也可以避免被防火墙发现。</p>
+<p><strong>-sn</strong>：ping扫描，即主机发现，不进行端口扫描</p>
+<h3 id="端口扫描" tabindex="-1"><a class="header-anchor" href="#端口扫描"><span>端口扫描</span></a></h3>
+<p><strong>-sS</strong> ：使用SYN半开式扫描，执行速度快，不容易被记录进系统日志,默认是TCP syn。</p>
+<p><strong>-sU</strong> ：UDP扫描，不可靠，寻找目标主机打开的UDP端口.不需要发送任何的SYN包，是针对UDP端口的。</p>
+<p><strong>-sT</strong>  ：<em>默认的tcp扫描</em>，会在目标主机中被记录大量连接请求和错误信息，容易被察觉。</p>
+<p><strong>-Pn</strong> ：将主机默认为在线，跳过主机发现。PN命令绕过ping扫描，直接扫描端口。</p>
+<h1 id="wfuzz" tabindex="-1"><a class="header-anchor" href="#wfuzz"><span>wfuzz</span></a></h1>
+<p>安装：<code>pip3 install wfuzz</code></p>
+<p>mac 下安装：安装一直运行报错，就用 docker 版凑合着使用。</p>
+<pre><code class="language-shell"># 下载镜像
+docker pull ghcr.io/xmendez/wfuzz
+# 运行
+docker run -v /Users/bluefox/safetools/mywordlist/:/wordlist/ -it --rm ghcr.io/xmendez/wfuzz wfuzz -w ./wordlist/top3000.txt --hc 404 http://192.168.31.211:48882/FUZZ
+# 运行命令解析
+# docker run -v /Users/bluefox/safetools/mywordlist/:/wordlist/ -it --rm ghcr.io/xmendez/wfuzz  ：根据镜像运行一个容器，-v参数映射字典目录，--rm参数则是容器退出后随之将其删除
+# wfuzz -w ./wordlist/top3000.txt --hc 404 http://192.168.31.211:48882/FUZZ ：这里就是正常运行的wfuzz命令
+</code></pre>
+<p>docker 版 wfuzz 虽然可以用，但是命令较长，可以取个别名。</p>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#常用命令" class="toc-link">常用命令</a></li><li class="toc-item toc-level-2"><a href="#扫描模式介绍" class="toc-link">扫描模式介绍</a></li><ul><li class="toc-item toc-level-3"><a href="#主机扫描" class="toc-link">主机扫描</a></li><li class="toc-item toc-level-3"><a href="#端口扫描" class="toc-link">端口扫描</a></li></ul></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

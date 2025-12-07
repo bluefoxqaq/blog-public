@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Docker常用镜像 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Docker常用镜像
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年3月31日</span>
+                <span style="margin-left: 15px;">📂 分类: 软件使用</span>
+            </div>
+
+            <article class="article-content">
+                <h2 id="靶场镜像" tabindex="-1"><a class="header-anchor" href="#靶场镜像"><span>靶场镜像</span></a></h2>
+<pre><code class="language-shell"># dvwa
+docker run -d -p 43301:3306 -p 48881:80 --restart=always --name=dvwa sagikazarmark/dvwa
+# pikachu
+docker run -d -p 43302:3306 -p 48882:80 --restart=always --name=pikachu area39/pikachu
+# sqli-labs
+docker run -d -p 43303:3306 -p 48883:80 --restart=always --name=sqli-labs acgpiano/sqli-labs
+docker run -d -p 43303:3306 -p 48883:80 --restart=always --name=sqli-labs registry.cn-hangzhou.aliyuncs.com/lanhuli/bachang:sqli-labs
+
+# xss-labs
+docker run -d -p 43304:3306 -p 48884:80 --restart=always --name=xss-labs vulfocus/xss-labs
+# ssrf-labs
+docker run -d -p 43305:3306 -p 48885:80 --restart=always --name=ssrf-labs anhkhoa14592/ssrf-labs
+# webgoat 安装
+docker run -d -p 48887:8080 -p 49091:9090 -e TZ=Asia/Shanghai --restart=always --name=webgoat webgoat/webgoat
+# bluelotus_xss 安装
+docker run -d -p 48888:80 --restart=always --name=bluelotus_xss tanyiqu/bluelotus_xss_receiver
+
+
+对于某些课程，您需要在同一时区运行容器。为此，您可以设置 TZ 环境变量。
+https://hub.docker.com/r/webgoat/webgoat
+</code></pre>
+<h2 id="pdf-在线处理工具" tabindex="-1"><a class="header-anchor" href="#pdf-在线处理工具"><span>pdf 在线处理工具</span></a></h2>
+<pre><code class="language-shell">docker pull registry.cn-hangzhou.aliyuncs.com/lanhuli/s-pdf:0.26.1
+docker run -d \
+  -p 18080:8080 \
+  --restart=always \
+  -e DOCKER_ENABLE_SECURITY=false \
+  --name stirling-pdf \
+  registry.cn-hangzhou.aliyuncs.com/lanhuli/s-pdf:0.26.1
+
+# 看需求进行目录映射
+#  -v /location/of/trainingData:/usr/share/tesseract-ocr/5/tessdata \
+#  -v /location/of/extraConfigs:/configs \
+#  -v /location/of/logs:/logs \
+</code></pre>
+<h2 id="webdav-服务镜像" tabindex="-1"><a class="header-anchor" href="#webdav-服务镜像"><span>webdav 服务镜像</span></a></h2>
+<p>源镜像仓库： <a href="https://hub.docker.com/r/bytemark/webdav">https://hub.docker.com/r/bytemark/webdav</a></p>
+<pre><code class="language-shell">docker run -d --name=webdav --restart always -v /srv/share/mybooks:/var/lib/dav \
+    -e AUTH_TYPE=Basic -e USERNAME=123 -e PASSWORD=123 \
+    -p 18888:80 \
+    registry.cn-hangzhou.aliyuncs.com/lanhuli/webdav:latest
+</code></pre>
+<p>注意：阅读小说 app 使用时，AUTH_TYPE=Basic 必须使用 Basic，使用 Digest 会导致 401 报错。</p>
+<p>容器启动后在宿主机的 mybooks 文件夹下，默认创建 data 目录，这是工作的目录，存放我们的文件。</p>
+<pre><code>步骤 1：
+按下 “windows 徽标键” + “R”，打开运行窗口，输入 regedit，点击确定后，打开注册表编辑器窗口。
+
+步骤 2：
+将路径定位到以下路径：计算机\HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters。双击右侧界面中的 BasicAuthLevel 条目，将数值数据修改为“2”，点击确定后关闭注册表编辑器。
+步骤 3：  
+按下 “**windows 徽标键**” + “**R**”，打开运行窗口，输入`services.msc`，点击确定后，打开“服务”界面。找到 “**WebClient**”  
+服务，右键点击打开选项菜单，选择重新启动，稍等几秒，待完成后，关闭“服务”界面。
+完成上述三个步骤后，WebClient 服务已经允许使用 http 协议进行挂载。
+</code></pre>
+<h2 id="syncthing-同步" tabindex="-1"><a class="header-anchor" href="#syncthing-同步"><span>syncthing 同步</span></a></h2>
+<pre><code>docker run -d -p 8384:8384 -p 220 00:22000 \
+    -v /srv/mydisk/share/komga:/var/syncthing \
+    --name=syncthing \
+    --restart=always \
+    registry.cn-hangzhou.aliyuncs.com/lanhuli/syncthing:1.27
+</code></pre>
+<p><code>-v /srv/mydisk/share/komga:/var/syncthing</code>：</p>
+<h2 id="komga" tabindex="-1"><a class="header-anchor" href="#komga"><span>komga</span></a></h2>
+<pre><code>docker run -d \
+  --name komga \
+  -v /srv/share/komga/data:/data \
+  -v /srv/share/komga/config:/config \
+  -p 25600:25600 \
+  -e TZ=Asia/Shanghai \
+  --restart=always \
+  registry.cn-hangzhou.aliyuncs.com/lanhuli/komga:1.11.1
+
+</code></pre>
+<h2 id="dvwa-镜像" tabindex="-1"><a class="header-anchor" href="#dvwa-镜像"><span>dvwa 镜像</span></a></h2>
+<p>arm64 版本</p>
+<p>镜像来源：petechua/docker-vulnerable-dvwa: 1.0</p>
+<pre><code class="language-shell">docker run -d -p 48881:80 --restart=always --name=dvwa-arm64 registry.cn-hangzhou.aliyuncs.com/lanhuli/bachang:dvwa-arm64
+</code></pre>
+<p>数据库登录：root 密码为空</p>
+<ul>
+<li>用户：app</li>
+<li>密码：vulnerables</li>
+<li>注意：无法远程登录</li>
+</ul>
+<p>x86 版本</p>
+<p>镜像来源：sagikazarmark/dvwa:latest</p>
+<pre><code class="language-shell">docker run -d -p 43301:3306 -p 48881:80 --restart=always --name=dvwa registry.cn-hangzhou.aliyuncs.com/lanhuli/bachang:dvwa
+</code></pre>
+<p>MySQL 凭据配置为 DVWA 默认值：</p>
+<ul>
+<li>用户：root</li>
+<li>密码： p@ssw0rd</li>
+<li>数据库： dvwa</li>
+</ul>
+<p>sqli-labs</p>
+<p>镜像来源：acgpiano/sqli-labs</p>
+<pre><code class="language-shell">docker run -d -p 43303:3306 -p 48883:80 --restart=always --name=sqli-labs registry.cn-hangzhou.aliyuncs.com/lanhuli/bachang:sqli-labs
+</code></pre>
+<h2 id="oracle-数据库镜像" tabindex="-1"><a class="header-anchor" href="#oracle-数据库镜像"><span>oracle 数据库镜像</span></a></h2>
+<h3 id="oracle-11g" tabindex="-1"><a class="header-anchor" href="#oracle-11g"><span>oracle-11g</span></a></h3>
+<p>源镜像仓库： <a href="https://hub.docker.com/r/oracleinanutshell/oracle-xe-11g">https://hub.docker.com/r/oracleinanutshell/oracle-xe-11g</a></p>
+<p>安装（Ubuntu 18.04）</p>
+<pre><code class="language-shell">docker pull registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle:11g
+docker run -d -p 11521:1521 -p 10022:22 -p 18080:8080 -e ORACLE_ALLOW_REMOTE=true --name=oracle11g --restart=always registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle:11g
+</code></pre>
+<p>如果要，请运行此命令：</p>
+<pre><code class="language-shell">-e ORACLE_ALLOW_REMOTE=true       # 远程连接数据库
+-e ORACLE_DISABLE_ASYNCH_IO=true  # 禁用磁盘异步 IO
+-e ORACLE_ENABLE_XDB=true         # 使用默认密码启用 XDB 用户
+</code></pre>
+<p>对于 APEX 用户：</p>
+<pre><code class="language-shell">docker run -d -p 49161:1521 -p 8080:8080 oracleinanutshell/oracle-xe-11g
+</code></pre>
+<pre><code class="language-shell"># Login http://localhost:8080/apex/apex_admin with following credential:
+username: ADMIN
+password: admin
+修改后的密码：Xjj#123
+</code></pre>
+<p>默认情况下，密码验证为禁用（密码永不过期）  。使用以下设置连接数据库：</p>
+<pre><code>hostname: localhost
+port: 49161
+sid: xe
+username: system 或者 sys
+password: oracle
+</code></pre>
+<h3 id="orcale-12c" tabindex="-1"><a class="header-anchor" href="#orcale-12c"><span>orcale-12c</span></a></h3>
+<p>源镜像仓库地址： <a href="https://hub.docker.com/r/zhuyijun/oracle-12c">https://hub.docker.com/r/zhuyijun/oracle-12c</a></p>
+<p>下载镜像</p>
+<pre><code class="language-shell">docker pull registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle:12c
+# 创建并运行容器，简单使用
+docker run -d --name oracle12c  -p 11521:1521 -p 15500:5500 --restart=always \
+-e ORACLE_SID=orcl \
+-e ORACLE_PDB=orclpdb1 \
+-e ORACLE_PWD=Oracle#123 \
+-e ORACLE_CHARACTERSET=al32utf8 \
+registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle:12c
+</code></pre>
+<p>如要使用更多环境变量，参数如下</p>
+<pre><code class="language-bash">docker run --name oracle12c  -p 11521:1521 -p 15500:5500 \
+-e ORACLE_SID=orcl \
+-e ORACLE_PDB=orclpdb1 \
+-e ORACLE_PWD=Oracle#123 \
+-e ORACLE_CHARACTERSET=al32utf8 \
+-e ORACLE_BASE=/opt/oracle \
+-e ORACLE_HOME=/opt/oracle/product/12.2.0.1/dbhome_1 \
+-e PATH=/opt/oracle/product/12.2.0.1/dbhome_1/bin:/opt/oracle/product/12.2.0.1/dbhome_1/OPatch/:/usr/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+-v /home/nicemoe/oradata:/opt/oracle/oradata \
+registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle:12c
+</code></pre>
+<p><code>注意使用之前修改/home/nicemoe/oradata 为自己的</code></p>
+<p><code>/d/docker/data/oradata 意思是 D:/docker/data/oradata 文件夹</code></p>
+<p>其它使用：</p>
+<pre><code class="language-shell"># 修改密码
+docker exec  &lt;container name&gt; ./setPassword.sh &lt;your password&gt;
+docker exec  d38c6077ec85 ./setPassword.sh Oracle*123456  # 例如这样修改密码
+
+# 访问 OEM Express
+# https://localhost:5500/em/  # 注意要用 https
+# 用户名、密码、容器名：system/sys、123456、orclpdb1
+# 以 sysdba 身份登录：sys、123456、orclpdb1
+</code></pre>
+<h3 id="orcale-19c" tabindex="-1"><a class="header-anchor" href="#orcale-19c"><span>orcale-19c</span></a></h3>
+<p>源镜像仓库地址： <a href="https://hub.docker.com/r/zhuyijun/oracle-12c">https://hub.docker.com/r/zhuyijun/oracle-12c</a></p>
+<pre><code class="language-shell">docker pull registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle:19c
+# 创建并运行容器，简单使用
+docker run -d --name oracle19c  -p 21521:1521 -p 25500:5500 --restart=always \
+-e ORACLE_SID=orcl \
+-e ORACLE_PDB=orclpdb1 \
+-e ORACLE_PWD=Oracle#123 \
+-e ORACLE_CHARACTERSET=al32utf8 \
+registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle:19c
+</code></pre>
+<p>如要使用更多环境变量，参数如下</p>
+<pre><code class="language-shell">docker run  --name myoracle  -p 1521:1521 -p 5500:5500 \
+-e ORACLE_SID=orcl \
+-e ORACLE_PDB=orclpdb1 \
+-e ORACLE_PWD=123456 \
+-e ORACLE_CHARACTERSET=zhs16gbk \
+-e ORACLE_BASE=/opt/oracle \
+-e ORACLE_HOME=/opt/oracle/product/12.2.0.1/dbhome_1 \
+-e PATH=/opt/oracle/product/12.2.0.1/dbhome_1/bin:/opt/oracle/product/12.2.0.1/dbhome_1/OPatch/:/usr/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+-v /home/nicemoe/oradata:/opt/oracle/oradata \
+registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle:19c
+</code></pre>
+<p>其它使用：</p>
+<pre><code class="language-shell"># 修改密码
+docker exec  &lt;container name&gt; ./setPassword.sh &lt;your password&gt;
+docker exec  d38c6077ec85 ./setPassword.sh Oracle*123456  # 例如这样修改密码
+
+# 访问 OEM Express
+# https://localhost:5500/em/  # 注意要用 https
+# 用户名、密码、容器名：system/sys、123456、orclpdb1
+# 以 sysdba 身份登录：sys、123456、orclpdb1
+</code></pre>
+<h3 id="oracle-19c-arm64" tabindex="-1"><a class="header-anchor" href="#oracle-19c-arm64"><span>oracle-19c-arm64</span></a></h3>
+<p>源镜像仓库： <a href="https://hub.docker.com/r/beatrizzallo/oracle-19e-m1">https://hub.docker.com/r/beatrizzallo/oracle-19e-m1</a></p>
+<ol>
+<li>使用提供的映像生成容器的命令：</li>
+</ol>
+<pre><code class="language-shell">docker run -d -p 18080:8080 -p 11521:1521 --name &quot;oracle19&quot; -e ORACLE_SID=&quot;oracle_sid&quot; registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle: 19c-arm64
+</code></pre>
+<ol start="2">
+<li>创建并初始化（检查已完成配置的日志）后，您可以为用户生成一个新通道，如下所示：</li>
+</ol>
+<pre><code class="language-shell">docker exec &quot;image-name&quot; /opt/oracle/setPassword.sh &quot;new-pass&quot;
+# 对密码有复杂度有要求 Oracle#123
+</code></pre>
+<p>nginx-php5.6 镜像</p>
+<p>源镜像仓库： <a href="https://hub.docker.com/r/andreisusanu/nginx-php5.6">https://hub.docker.com/r/andreisusanu/nginx-php5.6</a></p>
+<p>使用</p>
+<pre><code class="language-shell">docker run --name nginx-php5.6 -p 8000:80 -v /path/to/local/ www:/var/www/html andreisusanu/nginx-php5.6
+</code></pre>
+<h2 id="mind-map" tabindex="-1"><a class="header-anchor" href="#mind-map"><span>mind-map</span></a></h2>
+<p>轻量级的思维导图： <a href="https://github.com/wanglin2/mind-map">https://github.com/wanglin2/mind-map</a></p>
+<p>docker 部署</p>
+<pre><code class="language-shell">docker pull shuiche/mind-map:latest
+docker run -d -p 8081:8080 --name=mind-map --restart=always shuiche/mind-map:latest
+</code></pre>
+<p>注意：</p>
+<ul>
+<li>网页需要 https 才能进行访问，否则无法进行新建等操作。可以用在线 ssl 网站生成自签名证书，然后 nginx 反向代理</li>
+<li>nginx 配置文件复制粘贴时空格报错，win 平台问题</li>
+</ul>
+<pre><code class="language-nginx">server {
+        listen 8082 ssl;
+        server_name 192.168.31.211;
+
+		# ssl 证书的 pem 文件路径
+        ssl_certificate /etc/nginx/zhengshu/cert.pem;
+        # ssl 证书的 key 文件路径
+        ssl_certificate_key /etc/nginx/zhengshu/private.key;
+        location / {
+                proxy_pass http://192.168.31.211:8081 ;
+        }
+}
+
+</code></pre>
+<p>部署到静态文件服务器</p>
+<p>项目本身不依赖后端，所以完全可以部署到一个静态文件服务器上，可以依次执行如下命令：</p>
+<pre><code>git clone https://github.com/wanglin2/mind-map.git
+cd mind-map
+cd simple-mind-map
+npm i
+npm link
+cd ..
+cd web
+npm i
+npm link simple-mind-map
+</code></pre>
+<p>然后你可以选择启动本地服务：</p>
+<pre><code>npm run serve
+</code></pre>
+<p>也可以直接打包生成构建产物：</p>
+<pre><code>npm run build
+</code></pre>
+<h2 id="jellyfin" tabindex="-1"><a class="header-anchor" href="#jellyfin"><span>jellyfin</span></a></h2>
+<pre><code class="language-shell">docker run -d -p 8096:8096 --name jellyfin --restart=always -v /srv/share/jellyfin/config:/config -v /srv/share/jellyfin/cache:/cache -v /srv/share/jellyfin/media:/media  e16e6f156cd4
+</code></pre>
+<pre><code class="language-text">-d: 以守护进程模式运行容器，即在后台运行。
+--name: 为容器指定一个名称，这里是jellyfin。
+--user: 指定运行容器的用户ID和组ID，这里使用1000:1000作为示例。这是为了安全性和文件权限管理。
+--net=host: 使用宿主机的网络，这样可以使Jellyfin容易地通过宿主机的网络端口访问。
+-v: 绑定宿主机的目录到容器内的目录。这里绑定了配置目录(/path/to/config)、缓存目录(/path/to/cache)，以及媒体文件目录(/path/to/media)。
+/path/to/config: 存储Jellyfin的配置文件和数据。
+/path/to/cache: 存储Jellyfin的临时缓存文件。
+/path/to/media: 媒体库目录，Jellyfin将从这里读取媒体文件。
+</code></pre>
+<pre><code class="language-shell">docker run -d -p 18096:8096 --name jellyfin1 --restart=always -v jellyfin_data:/config -v jellyfin_data:/cache -v jellyfin_data:/media  e16e6f156cd4
+</code></pre>
+<h2 id="解析-markdown-的小镜像" tabindex="-1"><a class="header-anchor" href="#解析-markdown-的小镜像"><span>解析 markdown 的小镜像</span></a></h2>
+<p>有时候急需翻阅笔记，查找内容，但是笔记保存在我本地的电脑上，所以想将本地保存的 markdown 笔记，同步到放到服务器上，通过浏览器网页的方式，可以直接看到 markdown 解析后的页面。能简单查看笔记内容，应一下急就行。</p>
+<p>考虑过 hugo，hexo 等，有点麻烦，虽然我现在有用 Hugo 搭建了一个博客，但感觉过于正式，我就想简单看一下就行😂。在网上查找了一下，思否上看到这个<a href="https://segmentfault.com/q/1010000023359370">如何在浏览器直接浏览markdown文件</a> 回答，下面帖子里面有个兄弟自己写一个专用的服务器 <a href="https://www.npmjs.com/package/markdown-http-server/v/1.0.4">Markdown Server</a>，本地运行测试了一下，刚好就是我想要的，感谢这个兄弟♥️</p>
+<p>我的笔记都是本地保存，图片使用相对路径在 md 文件中进行引用的，这个程序不会改变目录结构，从而显示图片，所以可以直接将整个笔记复制到程序的运行目录下。</p>
+<p>本地运行测试页面：</p>
+<p>网站首页</p>
+<p><img src="/static/images/软件使用/images/image-20241201095422372.png" alt="" class="post-image"></p>
+<p>二级目录</p>
+<p><img src="/static/images/软件使用/images/image-20241201095504857.png" alt="" class="post-image"></p>
+<p>打开笔记页面：有参数可以修改这个页面的主题，但是就这个默认的好看（github-markdown），其他的贼难看（个人看法）</p>
+<p><img src="/static/images/软件使用/images/image-20241201095618163.png" alt="" class="post-image"></p>
+<p>打包成 docker 镜像</p>
+<p>因为是用 npm 安装的，但是我又不想安装 node.js 和 npm，索性直接用 docker 打包成一个镜像，方便使用。</p>
+<p>Dockerfile 文件</p>
+<pre><code class="language-Dockerfile"># 看仓库时间，这个作者最后 Published 是在2017-2018年，用的老版本镜像。
+FROM node:11.1.0-alpine
+
+# 创建工作目录
+WORKDIR /markdown
+
+# 安装 markdown-http-server
+RUN npm install -g markdown-http-server
+# 声明端口，仅仅只是一个声明，描述需要哪些端口
+EXPOSE 80
+
+#运行启动脚本
+COPY start.sh /root/start.sh
+RUN chmod +x /root/start.sh
+CMD [&quot;sh&quot;,&quot;-c&quot;,&quot;/root/start.sh&quot;]
+</code></pre>
+<p><a href="http://start.sh">start.sh</a> 文件内容</p>
+<pre><code class="language-shell">#!/bin/sh
+markdown-server -p 80 /markdown/
+/bin/sh
+</code></pre>
+<p>镜像使用</p>
+<pre><code class="language-shell">docker run -d -p 8080:80 --restart=always --name=markdown-server -v /your-path:/markdown registry.cn-hangzhou.aliyuncs.com/lanhuli/markdown-server:latest
+</code></pre>
+<p><strong>注意：镜像部署的网站没有任何的身份验证功能，所以任何人都可以访问，部署在公网服务器上请注意隐私泄露问题。你可以使用 Nginx 的反向代理和 Basic_Auth 来配置简单的身份验证</strong></p>
+<h2 id="mssql-数据库" tabindex="-1"><a class="header-anchor" href="#mssql-数据库"><span>mssql 数据库</span></a></h2>
+<p>参考： <a href="https://learn.microsoft.com/zh-cn/sql/linux/quickstart-install-connect-docker?view=sql-server-ver16&amp;tabs=cli&amp;pivots=cs1-bash">https://learn.microsoft.com/zh-cn/sql/linux/quickstart-install-connect-docker?view=sql-server-ver16&amp;tabs=cli&amp;pivots=cs1-bash</a></p>
+<pre><code class="language-shell">docker pull mcr.microsoft.com/mssql/server:2017-latest
+docker run -e &quot;ACCEPT_EULA=Y&quot; -e &quot;MSSQL_SA_PASSWORD=你的密码&quot; -p 1433:1433 --name=sql1 mcr.microsoft.com/mssql/server:2017-latest
+</code></pre>
+<p>注意：密码应符合 SQL Server 默认密码策略，否则容器无法设置 SQL Server，会停止工作。 默认情况下，密码必须为至少八个字符且包含以下四种字符中的三种：大写字母、小写字母、十进制数字、符号。</p>
+<p>进入容器内部</p>
+<pre><code class="language-shell">cd /opt/mssql-tools/bin
+.sqlcmd -S localhost -U sa -P &quot;你的密码&quot;
+</code></pre>
+<h2 id="portainer" tabindex="-1"><a class="header-anchor" href="#portainer"><span>portainer</span></a></h2>
+<p>管理 docker 的容器和镜像</p>
+<pre><code class="language-shell"># 汉化版
+docker run -d --restart=always --name=&quot;portainer&quot; -p 9000:9000 -v /var/run/docker.sock:/var/run/docker.sock 6053537/portainer-ce
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#靶场镜像" class="toc-link">靶场镜像</a></li><li class="toc-item toc-level-2"><a href="#pdf-在线处理工具" class="toc-link">pdf 在线处理工具</a></li><li class="toc-item toc-level-2"><a href="#webdav-服务镜像" class="toc-link">webdav 服务镜像</a></li><li class="toc-item toc-level-2"><a href="#syncthing-同步" class="toc-link">syncthing 同步</a></li><li class="toc-item toc-level-2"><a href="#komga" class="toc-link">komga</a></li><li class="toc-item toc-level-2"><a href="#dvwa-镜像" class="toc-link">dvwa 镜像</a></li><li class="toc-item toc-level-2"><a href="#oracle-数据库镜像" class="toc-link">oracle 数据库镜像</a></li><ul><li class="toc-item toc-level-3"><a href="#oracle-11g" class="toc-link">oracle-11g</a></li><li class="toc-item toc-level-3"><a href="#orcale-12c" class="toc-link">orcale-12c</a></li><li class="toc-item toc-level-3"><a href="#orcale-19c" class="toc-link">orcale-19c</a></li><li class="toc-item toc-level-3"><a href="#oracle-19c-arm64" class="toc-link">oracle-19c-arm64</a></li></ul><li class="toc-item toc-level-2"><a href="#mind-map" class="toc-link">mind-map</a></li><li class="toc-item toc-level-2"><a href="#jellyfin" class="toc-link">jellyfin</a></li><li class="toc-item toc-level-2"><a href="#解析-markdown-的小镜像" class="toc-link">解析 markdown 的小镜像</a></li><li class="toc-item toc-level-2"><a href="#mssql-数据库" class="toc-link">mssql 数据库</a></li><li class="toc-item toc-level-2"><a href="#portainer" class="toc-link">portainer</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

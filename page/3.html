@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        首页 - 第 3 页 - 我的静态博客
+    </title>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+
+        /* --- 主要内容区 --- */
+        .container {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .page-heading {
+            font-size: 1.8rem;
+            color: #111827;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        /* 文章列表 - 卡片式栅格布局 */
+        .post-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            /* 自适应列数 */
+            gap: 25px;
+        }
+
+        .post-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .post-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .post-card-title {
+            margin: 0 0 15px 0;
+            font-size: 1.35rem;
+            line-height: 1.4;
+        }
+
+        .post-card-title a {
+            color: #111827;
+            transition: color 0.2s;
+        }
+
+        .post-card-title a:hover {
+            color: var(--primary-color);
+        }
+
+        .post-card-meta {
+            margin-top: auto;
+            /* 将元数据推到卡片底部 */
+            padding-top: 15px;
+            border-top: 1px dashed #e5e7eb;
+            font-size: 0.9rem;
+            color: #6b7280;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* --- 分页控件样式 --- */
+        .pagination {
+            margin-top: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .page-btn {
+            display: inline-block;
+            padding: 8px 20px;
+            background: #fff;
+            border: 1px solid #d1d5db;
+            border-radius: 20px;
+            color: #374151;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .page-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            background: #eff6ff;
+        }
+
+        .page-info {
+            color: #9ca3af;
+            font-size: 0.95rem;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+                padding: 15px;
+            }
+
+            .nav-links {
+                margin-top: 10px;
+            }
+
+            .nav-links a {
+                margin: 0 10px;
+            }
+
+            .search-wrapper {
+                width: 100%;
+            }
+
+            .post-grid {
+                grid-template-columns: 1fr;
+            }
+
+            /* 小屏幕单列显示 */
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <h2 class="page-heading">
+            首页 - 第 3 页
+        </h2>
+
+        <div class="post-grid">
+            
+                <article class="post-card">
+                    <h3 class="post-card-title">
+                        <a href="/53afe7669ab3e087.html">
+                            Linux工具使用
+                        </a>
+                    </h3>
+                    <div class="post-card-meta">
+                        <span>📅 2025年7月28日</span>
+                        <span>📂 软件使用</span>
+                    </div>
+                </article>
+                
+                <article class="post-card">
+                    <h3 class="post-card-title">
+                        <a href="/d63a579c41e5cb0f.html">
+                            虚拟机使用
+                        </a>
+                    </h3>
+                    <div class="post-card-meta">
+                        <span>📅 2025年7月28日</span>
+                        <span>📂 软件使用</span>
+                    </div>
+                </article>
+                
+                <article class="post-card">
+                    <h3 class="post-card-title">
+                        <a href="/312e5582ac314eda.html">
+                            SQL
+                        </a>
+                    </h3>
+                    <div class="post-card-meta">
+                        <span>📅 2025年7月27日</span>
+                        <span>📂 编程</span>
+                    </div>
+                </article>
+                
+                <article class="post-card">
+                    <h3 class="post-card-title">
+                        <a href="/2c9eab847fe2d624.html">
+                            webmin远程代码执行
+                        </a>
+                    </h3>
+                    <div class="post-card-meta">
+                        <span>📅 2025年7月26日</span>
+                        <span>📂 漏洞复现</span>
+                    </div>
+                </article>
+                
+                <article class="post-card">
+                    <h3 class="post-card-title">
+                        <a href="/930893a8a8eed099.html">
+                            Linux自建yum源和apt源
+                        </a>
+                    </h3>
+                    <div class="post-card-meta">
+                        <span>📅 2025年7月26日</span>
+                        <span>📂 操作系统使用</span>
+                    </div>
+                </article>
+                
+                <article class="post-card">
+                    <h3 class="post-card-title">
+                        <a href="/533869399e11aff8.html">
+                            哪些使用
+                        </a>
+                    </h3>
+                    <div class="post-card-meta">
+                        <span>📅 2025年7月26日</span>
+                        <span>📂 安全工具使用</span>
+                    </div>
+                </article>
+                
+                <article class="post-card">
+                    <h3 class="post-card-title">
+                        <a href="/458b4e9cfc6d3bb5.html">
+                            PHP安全函数
+                        </a>
+                    </h3>
+                    <div class="post-card-meta">
+                        <span>📅 2025年7月24日</span>
+                        <span>📂 安全笔记</span>
+                    </div>
+                </article>
+                
+                <article class="post-card">
+                    <h3 class="post-card-title">
+                        <a href="/307077845e8b8e80.html">
+                            Linux应急响应
+                        </a>
+                    </h3>
+                    <div class="post-card-meta">
+                        <span>📅 2025年7月24日</span>
+                        <span>📂 安全笔记</span>
+                    </div>
+                </article>
+                
+                <article class="post-card">
+                    <h3 class="post-card-title">
+                        <a href="/a5776298eb5c7ce1.html">
+                            协议安全
+                        </a>
+                    </h3>
+                    <div class="post-card-meta">
+                        <span>📅 2025年7月24日</span>
+                        <span>📂 安全笔记</span>
+                    </div>
+                </article>
+                
+        </div>
+
+        
+            <div class="pagination">
+                
+                    <a href="/page/2.html" class="page-btn">← 上一页</a>
+                    
+
+                        <span class="page-info">第 3 / 10 页</span>
+
+                        
+                            <a href="/page/4.html" class="page-btn">下一页 →</a>
+                            
+            </div>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+</body>
+
+</html>

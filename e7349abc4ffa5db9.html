@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Git使用详解 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Git使用详解
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年12月6日</span>
+                <span style="margin-left: 15px;">📂 分类: 软件使用</span>
+            </div>
+
+            <article class="article-content">
+                <p>基础知识</p>
+<p>裸仓库和工作区</p>
+<table>
+<thead>
+<tr>
+<th><strong>特性</strong></th>
+<th><strong>裸仓库（Bare）</strong></th>
+<th><strong>工作区（Working Directory）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>目录结构</strong></td>
+<td>只有 <code>.git</code> 目录内容，无工作文件</td>
+<td>包含工作文件和隐藏的 <code>.git</code> 目录</td>
+</tr>
+<tr>
+<td><strong>文件可编辑性</strong></td>
+<td>❌ 无法直接编辑文件</td>
+<td>✅ 可直接编辑、修改文件</td>
+</tr>
+<tr>
+<td><strong>主要操作</strong></td>
+<td>仅支持 <code>push</code>、<code>pull</code> 等远程操作</td>
+<td>支持完整 Git 命令（<code>add</code>、<code>commit</code> 等）</td>
+</tr>
+<tr>
+<td><strong>命名约定</strong></td>
+<td>通常以 <code>.git</code> 结尾（如 <code>repo.git</code>）</td>
+<td>普通目录名（如 <code>my-project</code>）</td>
+</tr>
+<tr>
+<td><strong>典型位置</strong></td>
+<td>服务器（如 GitHub、自建 Git 服务器）</td>
+<td>开发人员本地电脑</td>
+</tr>
+</tbody>
+</table>
+<p>两者通常配合使用：开发人员在本地工作区修改代码，然后推送到远程裸仓库；其他成员从裸仓库拉取更新到自己的工作区。</p>
+<h2 id="git-配置-ssh" tabindex="-1"><a class="header-anchor" href="#git-配置-ssh"><span>git 配置 ssh</span></a></h2>
+<p>1、设置姓名和邮箱</p>
+<pre><code class="language-shell"># 注意git config命令的–global参数，用了这个参数，表示你这台机器上所有的Git仓库都会使用这个配置，当然也可以对某个仓库指定不同的用户名和Email地址。
+git config --global user.name  &quot;test&quot;               # 配置全局用户名
+git config --global user.email  &quot;test@gmali.com&quot;    # 配置全局邮箱
+git config --list   # 查看配置信息
+</code></pre>
+<p>查看 git 配置信息：<code>git config --list</code> 注意：如果姓名、邮箱配置错了，在重复一遍命令就行了。</p>
+<p><strong>单仓库配置</strong>：如果某个仓库需要单独配置用户信息（如公司项目和个人项目分离），可以进入仓库目录后执行 <code>git config user.name &quot;xxx&quot;</code>（不加 <code>--global</code>）。</p>
+<p>2、配置 ssh</p>
+<pre><code class="language-shell">cd ~/.ssh  
+ls                # 看是否存在 id_rsa 和 id_rsa.pub文件，如果存在，说明已经有SSH Key  
+ssh-keygen -t rsa -C &quot;xxx@xxx.com&quot;     # 执行后一直回车即可
+ssh-keygen -t rsa -C &quot;xxx@xxx.com&quot; -f ~/.ssh/id_rsa_tencent  
+cat id_rsa.pub    #  复制其内容
+</code></pre>
+<p>打开 github—设置—ssh and GPG keys—创建一个新的 ssh key—把复制的内容粘贴进去</p>
+<pre><code class="language-shell">ssh -T git@github.com  # 测试SSH连接是否成功
+Hi bluefoxqaq! You've successfully authenticated, but GitHub does not provide shell access.
+</code></pre>
+<p>注意：<code>ssh-keygen -t rsa -C &quot;xxx@xxx.com&quot;</code> 这里的邮箱仅作为密钥对的注释（comment），用于标识密钥的归属（例如用户或设备）。他不需要和 git 配置的全局邮箱一致</p>
+<p>token 使用</p>
+<p>将 token 保存到系统钥匙串</p>
+<p>Mac（通过 osxkeychain）：首次输入 Token 后，凭证会加密保存到 macOS 钥匙串。</p>
+<pre><code class="language-shell">git config --global credential.helper osxkeychain
+</code></pre>
+<p>Windows（通过 manager-core）：</p>
+<pre><code class="language-shell">git config --global credential.helper manager-core
+</code></pre>
+<h2 id="初始化仓库" tabindex="-1"><a class="header-anchor" href="#初始化仓库"><span>初始化仓库</span></a></h2>
+<pre><code class="language-shell">git init  # 初始化当前目录
+git init &lt;directory&gt;  # 指定目录初始化
+git status  # 查看工作目录和暂存区的状态
+
+git init --bare /git/blog.git # 创建裸仓库
+# --bare 参数表明创建的是一个不包含工作目录的裸仓库，这是用于远程协作的标准仓库格式。
+</code></pre>
+<p>注意：当创建新的 Git 仓库时，系统默认使用 <code>master</code> 作为初始分支名称，但由于开源社区规范变化（如 GitHub 等平台已默认使用 <code>main</code>），会出现分支名称可能更改的警告提示。</p>
+<p>解决：全局配置初始分支名称为 main <code>git config --global init.defaultBranch main</code></p>
+<h2 id="我常用的-git-命令" tabindex="-1"><a class="header-anchor" href="#我常用的-git-命令"><span>我常用的 git 命令</span></a></h2>
+<pre><code class="language-shell"># 1、创建本地仓库
+git init  # 初始化当前目录
+git init &lt;directory&gt;  # 指定目录初始化
+git status  # 查看工作目录和暂存区的状态
+# --bare 参数表明创建的是一个不包含工作目录的裸仓库，这是用于远程协作的标准仓库格式。
+git init --bare /git/blog.git 
+
+# 2、添加文件到暂存区
+git add &lt;文件名&gt; # 添加指定文件
+git add .       # 添加所有更改
+git add *.txt   # 添加所有txt文件
+
+# 3、提交更改
+git commit -m &quot;提交信息&quot;
+
+# 4、连接远程仓库
+git remote add origin https://github.com/用户名/仓库名.git  # origin：远程仓库的别名(通常使用origin)
+git remote add origin git@github.com:username/repo.git    # 使用ssh方式
+git remote -v  # 查看远程仓库
+
+# 5、推送代码到GitHub仓库
+git push -u origin main  # 首次推送。-u：设置上游分支，以后可以直接使用git push
+git push                 # 后续推送（无参数，因为首次推送已设置上游分支）
+
+git config --list
+</code></pre>
+<pre><code class="language-shell">git branch        # 查看本地分支。当前分支前面显示 * 
+git fetch origin  # 先同步远程最新信息
+git ls-remote --heads origin  # 查看远程分支
+git branch -a     # 输出所有分支（本地+远程）
+git branch --show-current  # 查看当前所在分支的名字
+
+git branch -m master main      # 重名名分支。将本地master分支改为main
+git branch -d localBranchName  # 删除本地分支
+git push origin --delete remoteBranchName  # 删除远程分支
+
+git branch -vv   # 显示本地分支对应的远程分支。如果未显示远程分支，说明该本地分支未设置跟踪（需手动关联）
+git branch -u origin/main main  # 将本地 main 分支关联到 origin/main
+</code></pre>
+<pre><code class="language-shell"># 查看提交历史
+git log
+git log --oneline  # 简洁显示
+git log --graph    # 图形化显示分支
+</code></pre>
+<pre><code class="language-shell">git remote rm origin #  删除之前的远程仓库  
+git remote add origin  SSH（注意此ssh是你的ssh地址）# 重新添加远程版本库  
+git push -u origin master  
+​  
+git config --global core.autocrlf true  
+git push -u origin master -f  # 强制push上去，会覆盖远程仓库，慎用。  
+</code></pre>
+<p>git 强制覆盖命令, 从远程仓库拉取并强制覆盖本地代码</p>
+<pre><code class="language-shell">git fetch --all  
+git reset --hard origin/main  
+git pull
+</code></pre>
+<h2 id="git-命令整理" tabindex="-1"><a class="header-anchor" href="#git-命令整理"><span>git 命令整理</span></a></h2>
+<h3 id="git-remote" tabindex="-1"><a class="header-anchor" href="#git-remote"><span>git remote</span></a></h3>
+<pre><code class="language-shell">git remote -v   # 显示所有远程仓库
+git remote rm name  # 删除远程仓库，name 是远程仓库名，一般是 origin
+git remote rename old_name new_name  # 修改仓库名
+</code></pre>
+<h3 id="git-push" tabindex="-1"><a class="header-anchor" href="#git-push"><span>git push</span></a></h3>
+<p>git push &lt;远程主机名&gt; &lt;本地分支名&gt;:&lt;远程分支名&gt;</p>
+<p>如果本地分支名与远程分支名相同，则可以省略冒号：</p>
+<p>git push &lt;远程主机名&gt; &lt;本地分支名&gt;</p>
+<pre><code class="language-shell">git push origin master # 将本地的 master 分支推送到 origin 主机的 master 分支。  
+git push origin master:master # 效果同上
+</code></pre>
+<p>如果本地版本与远程版本有差异，但又要强制推送可以使用 --force 或者-f 参数：</p>
+<pre><code class="language-shell">git push --force origin master # 强制push上去，会覆盖远程仓库，慎用。  
+git push -u origin master -f  # -u 选项指定一个默认主机，这样后面就可以不加任何参数使用git push。
+</code></pre>
+<p>git push --set-upstream origin master  # origin 是默认的远程版本库名称</p>
+<pre><code class="language-shell"># 将远程仓库URL更改为SSH格式
+git remote set-url origin git@github.com:username/repository.git
+</code></pre>
+<h3 id="git-pull" tabindex="-1"><a class="header-anchor" href="#git-pull"><span>git pull</span></a></h3>
+<h2 id="问题" tabindex="-1"><a class="header-anchor" href="#问题"><span>问题</span></a></h2>
+<h3 id="push-失败" tabindex="-1"><a class="header-anchor" href="#push-失败"><span>push 失败</span></a></h3>
+<pre><code class="language-shell">Updates were rejected because the remote contains work that you do
+
+hint: not have locally. This is usually caused by another repository pushing
+
+hint: to the same ref. You may want to first integrate the remote changes
+
+hint: (e.g., 'git pull ...') before pushing again.
+
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+</code></pre>
+<p>原因：本地仓库与远程仓库不一致</p>
+<p>参考链接： <a href="https://blog.csdn.net/weixin_44713763/article/details/104640842">https://blog.csdn.net/weixin_44713763/article/details/104640842</a></p>
+<p><code>git push -u origin master -f</code>  # 强制 push 上去，会覆盖远程仓库，慎用。</p>
+<h3 id="git-换行符错误" tabindex="-1"><a class="header-anchor" href="#git-换行符错误"><span>git 换行符错误</span></a></h3>
+<p>LF will be replaced by CRLF the next time Git touches it</p>
+<p>进行 git 设置：<code>git config --global core. autocrlf true</code></p>
+<p>参考： <a href="https://blog.csdn.net/Babylonxun/article/details/126598477">https://blog.csdn.net/Babylonxun/article/details/126598477</a></p>
+<h3 id="子仓库问题" tabindex="-1"><a class="header-anchor" href="#子仓库问题"><span>子仓库问题</span></a></h3>
+<p>直接删除子仓库里的 <em><strong>. git</strong></em> 文件</p>
+<h2 id="git-基本使用" tabindex="-1"><a class="header-anchor" href="#git-基本使用"><span>git 基本使用</span></a></h2>
+<p>1、git 使用前的配置</p>
+<pre><code class="language-shell">git config --global user. name  提交人姓名
+git config --global user. email  提交人邮箱
+</code></pre>
+<p>查看 git 配置信息：<code>git config --list</code></p>
+<p>注意：如果姓名、邮箱配置错了，在重复一遍命令就行了。</p>
+<p><img src="/static/images/软件使用/images/image-20230404105553387.png" alt="" class="post-image"></p>
+<p>2、git 提交文件到仓库</p>
+<p>git init：初始化仓库。会出现一个. git 的隐藏文件夹。这个文件很重要</p>
+<p>git status：查看文件状态。红色表示这个文件被修改还没有提交或者表示这是个新增的文件还没有提交，绿色表示文件已经被提交到暂存区了。没有表示文件已提交到仓库。</p>
+<p>git add 文件：将文件提交到暂存区。</p>
+<p>git commit -m 提交信息：把暂存区的文件提交到仓库</p>
+<p>git log：查看提交记录</p>
+<p>例如：初始化一个文件夹作为仓库，在里面新建一个文件，并提交。</p>
+<p><img src="/static/images/软件使用/images/image-20230404105628512.png" alt="" class="post-image"></p>
+<p>3、git 版本回退</p>
+<p>分几次修改 text. txt 文件内容并分次提交到仓库。查看提交历史</p>
+<p><img src="/static/images/软件使用/images/image-20230404105654474.png" alt="" class="post-image"></p>
+<p>查看当前 text. txt 内容</p>
+<p><img src="/static/images/软件使用/images/image-20230404105737332.png" alt="" class="post-image"></p>
+<p>现在我想使用版本回退操作，我想把当前的版本回退到上一个版本，要使用什么命令呢？可以使用如下 2 种命令。第一种是：git reset --hard HEAD^ 那么如果要回退到上上个版本只需把 HEAD^ 改成 HEAD^^ 以此类推。</p>
+<p><img src="/static/images/软件使用/images/image-20230404105800531.png" alt="" class="post-image"></p>
+<p>但是如果要回退到前 100 个版本的话，使用上面的方法肯定不方便，我们可以使用下面的简便命令操作：git reset --hard HEAD~100 即可。</p>
+<p>再次查看提交历史，会发现对 text. txt 文件添加了一行 222222 内容我们没有看到了。</p>
+<p><img src="/static/images/软件使用/images/image-20230404105837809.png" alt="" class="post-image"></p>
+<p>但是如果现在我想回退到最新的版本，如：有 22222 的内容要如何恢复呢？我们可以通过版本号回退，使用命令方法如下：</p>
+<p>git reset --hard 版本号</p>
+<p>但是现在的问题假如我已经关掉过一次命令行或者增加 2222 内容的版本号我并不知道呢？可以通过如下命令即可获取到版本号：</p>
+<p>git reflog</p>
+<p>操作如图：</p>
+<p><img src="/static/images/软件使用/images/image-20230404105901767.png" alt="" class="post-image"></p>
+<p>4、远程仓库</p>
+<p>首先在 github 创建一个仓库，然后将其与本地仓库关联起来。输入命令：</p>
+<p>git remote add origin <a href="https://github.com/BluefoxQAQ/gittt.git">https://github.com/BluefoxQAQ/gittt.git</a>  # 建议使用 ssh</p>
+<p>git push -u origin master # 把本地库的内容推送到远程，使用 git push 命令，实际上是把当前分支 master 推送到远程。需要输入 github 的用户名和密码。</p>
+<p><img src="/static/images/软件使用/images/image-20230404105938813.png" alt="" class="post-image"></p>
+<p>由于远程库是空的，我们第一次推送 master 分支时，加上了 –u 参数，Git 不但会把本地的 master 分支内容推送的远程新的 master 分支，还会把本地的 master 分支和远程的 master 分支关联起来，在以后的推送或者拉取时就可以简化命令。推送成功后，可以立刻在 github 页面中看到远程库的内容已经和本地一模一样了，如下所示：</p>
+<p><img src="/static/images/软件使用/images/image-20230404110004090.png" alt="" class="post-image"></p>
+<p>从现在起，只要本地作了提交，就可以通过命令：git push origin master，把本地 master 分支的最新修改推送到 github 上了。</p>
+<h2 id="搭建-git-服务器" tabindex="-1"><a class="header-anchor" href="#搭建-git-服务器"><span>搭建 git 服务器</span></a></h2>
+<p>准备一台服务器</p>
+<pre><code class="language-shell">apt install git # 安装git
+adduser git  # 创建一个git用户
+mkdir /git   # 创建一个目录，存放仓库数据。这里是在根目录下创建
+chown -R git:git /git  # 更改所属的用户和用户组为git用户
+# 其他可选操作
+# 将域名 git.lanhuli.top 解析到此服务器上
+</code></pre>
+<p>1）备份/镜像其他 git 仓库</p>
+<pre><code class="language-shell"># 切换git用户
+su git
+# 创建裸仓库，保留全部信息
+git clone --mirror https://github.com/vulhub/vulhub.git
+# 创建精简裸仓库（保留最新状态）
+git clone --depth 1 --bare https://github.com/vulhub/vulhub.git vulhub-light.git
+# 更新方法
+cd vulhub-light.git
+git fetch --depth 1
+</code></pre>
+<p>2）备份使用</p>
+<p>创建空的裸仓库</p>
+<pre><code class="language-shell"># 切换为 git用户
+su git
+# 全局设置：初始化 Git 仓库时直接指定初始分支为 main（而非默认的 master）
+git config --global init.defaultBranch main
+# 创建一个裸仓库，后缀为 .git
+git init --bare /git/blog.git
+</code></pre>
+<p>本地 PC</p>
+<pre><code class="language-shell"># 如果已经有git项目，直接将远程服务器的仓库关联起来
+git remote add tengxun git@git.lanhuli.top:/git/blog.git
+# 将本地项目推送到远程 git 服务器
+git push tengxun main
+</code></pre>
+<p>另一台 PC</p>
+<pre><code class="language-shell"># 拉取项目
+git clone git@git.lanhuli.top:/git/blog.git
+# 推送
+
+</code></pre>
+<p>3）⚠️注意事项</p>
+<ol>
+<li>在 <code>git@git.lanhuli.top:/git/blog.git</code> 中，<code>/git/blog.git</code> 是服务器目录的绝对路径，如果路径不对或者不存在会报错</li>
+<li>仓库分支名称问题：master 已经过时，推荐使用 main，如果有告警，需要将分支名称从 master 该改为 main，否则项目无法正常 pull。</li>
+</ol>
+<h2 id="使用-gitea-搭建" tabindex="-1"><a class="header-anchor" href="#使用-gitea-搭建"><span>使用 Gitea 搭建</span></a></h2>
+<p>创建目录</p>
+<pre><code class="language-shell">mkdir data config
+chown 1000:1000 data config    # 必须修改，否则报错
+</code></pre>
+<p>rooless 版本的镜像默认使用 UID/GID 1000:1000 作为程序运行的用户组，为了保证 gitea 程序挂载权限正确的数据目录，我们在前面的步骤中预先创建了 <code>data</code> 和 <code>config</code> 目录。</p>
+<pre><code class="language-yaml">version: &quot;2&quot;
+
+services:
+  server:
+    image: docker.gitea.com/gitea:1.24.3-rootless
+    restart: always
+    volumes:
+      - ./data:/var/lib/gitea
+      - ./config:/etc/gitea
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - &quot;3000:3000&quot;
+      - &quot;2222:2222&quot;
+</code></pre>
+<p>禁止用户注册</p>
+<p>找到 <code>app.ini</code> 配置文件，修改 service 条目下 <code>DISABLE_REGISTRATION</code> 为 <code>true</code>，意思为禁用注册，之后只有管理员可以为用户创建帐户。</p>
+<pre><code class="language-ini">[service]
+DISABLE_REGISTRATION = true  # 禁用注册
+REQUIRE_SIGNIN_VIEW = true   # 仅允许已登录的用户查看探索页面
+
+[openid]
+ENABLE_OPENID_SIGNIN = false # 禁用openid登录
+ENABLE_OPENID_SIGNUP = false # 禁用openid注册
+</code></pre>
+<p>其他配置选项：</p>
+<ul>
+<li><code>REQUIRE_SIGNIN_VIEW</code>: <strong>false</strong>: 仅允许已登录的用户查看探索页面。</li>
+<li><code>DISABLE_USERS_PAGE</code>: <strong>false</strong>: 禁用用户探索页面。</li>
+<li><code>DISABLE_ORGANIZATIONS_PAGE</code>: <strong>false</strong>: 禁用组织探索页面。</li>
+<li><code>DISABLE_CODE_PAGE</code>: <strong>false</strong>: 禁用代码探索页面。</li>
+<li><code>SHOW_MILESTONES_DASHBOARD_PAGE</code>: true 启用此项以显示里程碑仪表板页面 - 查看所有用户的里程碑</li>
+</ul>
+<h2 id="备份-gitea-数据" tabindex="-1"><a class="header-anchor" href="#备份-gitea-数据"><span>备份 Gitea 数据</span></a></h2>
+<p>使用 docker 搭建的话直接备份整个数据目录即可</p>
+<p>可以使用 rsync 将服务器的数据备份到本地文件夹</p>
+<pre><code class="language-shell">rsync -a root@8.140.21.107:/git/ /srv/share/gitea
+# 需要配置ssh免密登录
+# /git/ ：服务器上Gitea的数据目录，包含配置等
+# /srv/share/gitea ：本地的备份目录
+# 可以将命令写入定时任务，自动运行
+</code></pre>
+<h2 id="ignore-文件" tabindex="-1"><a class="header-anchor" href="#ignore-文件"><span>ignore 文件</span></a></h2>
+<p>在 <code>git add .</code> 命令执行之前创建 <code>.gitignore</code> 文件，因为 add 命令会开始跟踪当前目录下所有未被忽略的文件，在创建 <code>.gitignore</code> 就没有效果了。</p>
+<p>如果晚了怎么办，补救措施：</p>
+<pre><code class="language-shell"># 向 .gitignore 文件添加内容
+node_modules/
+
+# 使用 git rm --cached 命令来让 Git 停止跟踪这个目录，但保留本地文件
+git rm -r --cached node_modules
+
+# 提交你的 .gitignore 文件和这次“移除跟踪”的操作
+git add .gitignore
+git commit -m &quot;Add .gitignore and stop tracking node_modules&quot;
+
+
+</code></pre>
+<h2 id="git-常用方式" tabindex="-1"><a class="header-anchor" href="#git-常用方式"><span>git 常用方式</span></a></h2>
+<pre><code class="language-shell">1、创建项目目录
+crypto ejs fs-extra highlight.js klaw markdown-it markdown-it-anchor slugify
+2、初始化
+git init  # 初始化当前目录
+git init &lt;directory&gt;  # 指定目录初始化
+
+3、创建 .gitignore  文件
+
+4、提交代码
+git add .
+git commit -m &quot;hello&quot;
+
+5、关联远程仓库
+git remote add origin https://xxxxxx/Hello-Java-Sec.git
+git remote -v  # 验证关联
+
+6、推送到远程仓库
+# 您的本地主要分支是 main（如果您的分支是 master，请将 main 替换为 master）
+git push -u origin main
+
+# 后续推送可以简写
+git push
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#git-配置-ssh" class="toc-link">git 配置 ssh</a></li><li class="toc-item toc-level-2"><a href="#初始化仓库" class="toc-link">初始化仓库</a></li><li class="toc-item toc-level-2"><a href="#我常用的-git-命令" class="toc-link">我常用的 git 命令</a></li><li class="toc-item toc-level-2"><a href="#git-命令整理" class="toc-link">git 命令整理</a></li><ul><li class="toc-item toc-level-3"><a href="#git-remote" class="toc-link">git remote</a></li><li class="toc-item toc-level-3"><a href="#git-push" class="toc-link">git push</a></li><li class="toc-item toc-level-3"><a href="#git-pull" class="toc-link">git pull</a></li></ul><li class="toc-item toc-level-2"><a href="#问题" class="toc-link">问题</a></li><ul><li class="toc-item toc-level-3"><a href="#push-失败" class="toc-link">push 失败</a></li><li class="toc-item toc-level-3"><a href="#git-换行符错误" class="toc-link">git 换行符错误</a></li><li class="toc-item toc-level-3"><a href="#子仓库问题" class="toc-link">子仓库问题</a></li></ul><li class="toc-item toc-level-2"><a href="#git-基本使用" class="toc-link">git 基本使用</a></li><li class="toc-item toc-level-2"><a href="#搭建-git-服务器" class="toc-link">搭建 git 服务器</a></li><li class="toc-item toc-level-2"><a href="#使用-gitea-搭建" class="toc-link">使用 Gitea 搭建</a></li><li class="toc-item toc-level-2"><a href="#备份-gitea-数据" class="toc-link">备份 Gitea 数据</a></li><li class="toc-item toc-level-2"><a href="#ignore-文件" class="toc-link">ignore 文件</a></li><li class="toc-item toc-level-2"><a href="#git-常用方式" class="toc-link">git 常用方式</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

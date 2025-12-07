@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Linux系统命令 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Linux系统命令
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年12月6日</span>
+                <span style="margin-left: 15px;">📂 分类: 操作系统使用</span>
+            </div>
+
+            <article class="article-content">
+                <h2 id="简单命令" tabindex="-1"><a class="header-anchor" href="#简单命令"><span>简单命令</span></a></h2>
+<pre><code class="language-shell"># 清空日志文件
+truncate -s 0 /var/www/php/nextcloud/data/nextcloud.log  # truncate：将文件的大小缩小或扩展到指定的大小。-s：设置或调整文件大小为指定字节
+</code></pre>
+<p>查看系统图形化桌面环境</p>
+<pre><code class="language-shell">echo $XDG_CURRENT_DESKTOP   # 仅在图形化界面有效，远程命令行无效
+# 通过进程查看。图形化界面、远程命令行均有效
+ps -e | grep -E '(gnome-session|startkde|xfce4-session|lxqt-session|mate-session|cinnamon|unity|deepin)'
+# 通过
+screenfetch
+</code></pre>
+<p>查看系统信息</p>
+<pre><code class="language-bash"># LSB（ _Linux 标准库(Linux Standard Base)_）能够打印发行版的具体信息，包括发行版名称、版本号、代号等。
+lsb_release -a 
+
+# release 文件通常被视为操作系统的标识。在 `/etc` 目录下放置了很多记录着发行版各种信息的文件，每个发行版都各自有一套这样记录着相关信息的文件。
+cat /etc/*-release
+cat /etc/lsb-release
+cat /etc/os-release
+cat /etc/centos-release
+
+# 打印系统信息的工具，包括内核名称、版本号、系统详细信息以及所运行的操作系统
+uname -a
+uname -r
+
+# 记录了 Linux 内核的版本、用于编译内核的 gcc 的版本、内核编译的时间，以及内核编译者的用户名
+cat /proc/version
+
+# 用于查看和更改系统的主机名及相关设置
+hostnamectl
+
+# 查看系统小版本是多少
+cat /etc/debian_version
+</code></pre>
+<p>ls</p>
+<p><strong>-a</strong> ：显示所有文件及目录 (<strong>.</strong> 开头的隐藏文件也会列出)</p>
+<p><strong>-l</strong> ：除了文件名之外，还将文件的权限、所有者、文件大小等信息详细列出来。</p>
+<p><strong>-h</strong> ：以容易理解的格式列出文件大小 (例如 1 K 234 M 2 G)</p>
+<p><strong>-S</strong> ：根据文件大小排序</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">文件类型</th>
+<th style="text-align:left">说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">b</td>
+<td style="text-align:left">块设备，是一些提供系统存取数据的接口设备，例如硬盘。</td>
+</tr>
+<tr>
+<td style="text-align:center">c</td>
+<td style="text-align:left">字符设备，是一些串行端口的接口设备，例如键盘、鼠标、打印机、tty 终端。</td>
+</tr>
+<tr>
+<td style="text-align:center">d</td>
+<td style="text-align:left">目录，类似于 Windows 的文件夹。</td>
+</tr>
+<tr>
+<td style="text-align:center">l</td>
+<td style="text-align:left">链接文件，类似于 Windows 的快捷方式。</td>
+</tr>
+<tr>
+<td style="text-align:center">s</td>
+<td style="text-align:left">套接字文件（socket），用于进程之间的通信。</td>
+</tr>
+<tr>
+<td style="text-align:center">-</td>
+<td style="text-align:left">文件，分纯文本文件（ASCII）和二进制文件（binary）</td>
+</tr>
+</tbody>
+</table>
+<p>uname</p>
+<p>语法 1： uname            获取操作系统的类型</p>
+<p>语法 2： uname -a        all，表示获取全部的系统信息（类型、全部主机名、内核版本、发布时间、开源计划）</p>
+<p><img src="/static/images/操作系统使用/images/image-20220327160122944.png" alt="" class="post-image"></p>
+<p>hostname</p>
+<p>hostname 没有选项，显示主机名字</p>
+<p>hostname –d 显示机器所属域名</p>
+<p>hostname –f 显示完整的主机名和域名</p>
+<p>hostname –i 显示当前机器的 ip 地址</p>
+<p>ln</p>
+<p>创建快捷方式。(<strong>这是小写的 L</strong>)</p>
+<p>-s：创建软连接，不加创建硬链接</p>
+<p>ln -s 要创建的文件/文件夹快捷方式的存放路径</p>
+<p>例如：<code>ln -s /www/admin/localhost_80/wwwroot/   /root/Desktop/</code></p>
+<p>建议全部使用绝对路径，以免出错</p>
+<p><img src="/static/images/操作系统使用/images/%E9%93%BE%E6%8E%A5.png" alt="" class="post-image"></p>
+<p>head 和 tail</p>
+<p><strong>head 命令</strong>可用于查看文件的开头部分的内容，有一个常用的参数 <strong>-n</strong> 用于显示行数，默认为 10，即显示 10 行的内容</p>
+<ul>
+<li>-q 隐藏文件名</li>
+<li>-v 显示文件名</li>
+<li>-c&lt;数目&gt; 显示的字节数</li>
+<li>-n&lt;行数&gt; 显示的行数</li>
+</ul>
+<p><img src="/static/images/操作系统使用/images/image-20220327164050271.png" alt="" class="post-image"></p>
+<p><strong>tail 命令</strong>用于显示文件的结尾的内容。在默认情况下，taild 命令显示文件的后 10 行内容。</p>
+<ul>
+<li>-n&lt;行数&gt; 显示的行数</li>
+</ul>
+<p><img src="/static/images/操作系统使用/images/image-20220327164409752.png" alt="" class="post-image"></p>
+<h2 id="wc" tabindex="-1"><a class="header-anchor" href="#wc"><span>wc</span></a></h2>
+<p>用于计算文件的行数、字数和字节数</p>
+<ul>
+<li>-l , --lines：显示行数</li>
+<li>-w , --words：显示字数</li>
+<li>-m , --chars：显示字符数</li>
+<li>-c , --bytes：显示字节数</li>
+<li>-L , --max-line-length：显示最长行的长度</li>
+</ul>
+<p>例子：</p>
+<pre><code class="language-shell">root@debian11:~
+ &gt;# wc /etc/passwd                # 输出包含四项，分别代表：行数、字数、字节数、文件
+  26   39 1410 /etc/passwd 
+root@debian11:~
+ &gt;# wc /etc/passwd /etc/shadow    # 计算多个文件，每个文件输出一行，最后一行代表每一项的总量
+  26   39 1410 /etc/passwd
+  26   26  829 /etc/shadow
+  52   65 2239 total
+root@debian11:~
+ &gt;# wc -l /etc/passwd        # 行数和文件
+26 /etc/passwd
+root@debian11:~
+ &gt;# wc -w /etc/passwd       # 统计单词数时，是以一个或多个空格、制表符、换行符作为分隔符的，也就是说，只要连续的字符之间出现空格、制表符、换行符中任一个字符，都当做两个单词计数   
+39 /etc/passwd
+root@debian11:~
+ &gt;# wc -m /etc/passwd   # 输出包含两项，分别是字符数和文件
+1410 /etc/passwd
+root@debian11:~
+ &gt;# wc -c /etc/passwd   # 输出包含两项，分别是字节数和文件，这里一个字节存储一个字符，故计算出的字节数等于字符数，注意：一个汉字通常使用两个字节存储。
+1410 /etc/passwd
+root@debian11:~
+ &gt;# wc -L /etc/passwd
+89 /etc/passwd
+root@debian11:
+</code></pre>
+<h2 id="find" tabindex="-1"><a class="header-anchor" href="#find"><span>find</span></a></h2>
+<p>1、按照文件名搜索</p>
+<p>find 搜索路径 [选项] 搜索内容</p>
+<p>选项：</p>
+<p>-name: 按照文件名搜索</p>
+<p>-iname: 按照文件名搜索，<em><strong>不区分文件名大小写</strong></em></p>
+<p>-inum: 按照 inode 号搜索</p>
+<p>2、按照文件类型搜索</p>
+<p>find 搜索路径 [选项] 搜索内容</p>
+<p>选项:</p>
+<p>-type d：查找目录</p>
+<p>-type f：查找普通文件</p>
+<p>-type l：查找软链接文件</p>
+<p>例如：<code>find /etc -type d</code></p>
+<p>3、逻辑运算符</p>
+<p>find 搜索路径 [选项] 搜索内容</p>
+<p>选项：</p>
+<p>-a：and 逻辑与</p>
+<p>-o：or 逻辑或</p>
+<p>-not：not 逻辑非</p>
+<h2 id="grep" tabindex="-1"><a class="header-anchor" href="#grep"><span>grep</span></a></h2>
+<p>参考： <a href="https://www.runoob.com/linux/linux-comm-grep.html">https://www.runoob.com/linux/linux-comm-grep.html</a></p>
+<p>-v 或 --invert-match : 显示<strong>不包含匹配文本的所有行</strong>。</p>
+<p>-V 或 --version : 显示版本信息。</p>
+<p>-A：除了显示符合样式的那一行之外，并显示<em>该行之后</em>的内容。</p>
+<p>-B：除了显示符合样式的那一行之外，并显示<em>该行之前</em>的内容。</p>
+<p><img src="/static/images/操作系统使用/images/image-20230404095509933.png" alt="" class="post-image"></p>
+<p>-c：计算符合样式的列数。</p>
+<p><img src="/static/images/操作系统使用/images/image-20230404095531578.png" alt="" class="post-image"></p>
+<p>-w：全匹配</p>
+<p><img src="/static/images/操作系统使用/images/image-20250312071420779.png" alt="" class="post-image"></p>
+<h2 id="uniq" tabindex="-1"><a class="header-anchor" href="#uniq"><span>uniq</span></a></h2>
+<p>检查及删除文本文件中重复出现的行列，一般与 sort 命令结合使用</p>
+<p>注意：当重复的行并不相邻时，uniq 命令是不起作用的，可以先使用 sort 命令进行排序</p>
+<p>常用参数</p>
+<ul>
+<li>-c 或--count：在每列旁边显示该行重复出现的次数。</li>
+<li>-d 或--repeated：仅显示重复出现的行列。</li>
+</ul>
+<pre><code class="language-shell">root@debian11:~
+ &gt;# cat testfile
+test 30
+test 30
+test 30
+Hello 95
+Hello 95
+Hello 95
+Hello 95
+Linux 85
+Linux 85
+root@debian11:~
+ &gt;# uniq testfile
+test 30
+Hello 95
+Linux 85
+root@debian11:~
+ &gt;# uniq -c testfile
+      3 test 30
+      4 Hello 95
+      2 Linux 85
+root@debian11:~
+ &gt;# uniq -d testfile
+test 30
+Hello 95
+Linux 85
+</code></pre>
+<h2 id="lscpu" tabindex="-1"><a class="header-anchor" href="#lscpu"><span>lscpu</span></a></h2>
+<p>参考： <a href="https://blog.csdn.net/weixin_45910027/article/details/130526456">https://blog.csdn.net/weixin_45910027/article/details/130526456</a></p>
+<h2 id="登录命令" tabindex="-1"><a class="header-anchor" href="#登录命令"><span>登录命令</span></a></h2>
+<p>1、ssh 远程登录</p>
+<p>不指定用户</p>
+<pre><code class="language-shell">ssh 192.168.0.109
+</code></pre>
+<p>指定登录用户</p>
+<pre><code class="language-shell">ssh -l root 192.168.0.109
+ssh root@192.168.0.109
+</code></pre>
+<p>指定端口登录：(12345：修改后的端口号)</p>
+<pre><code class="language-shell">ssh -p 12345 192.18.0.109
+ssh -l root -p 12345 192.168.0.109
+ssh -p 12345 root@192.168.0.109
+</code></pre>
+<p>2、mysql 数据库登录</p>
+<p>-h：数据库主机
+-u：用户
+-p：密码
+-P：端口号（大写 P）</p>
+<pre><code class="language-shell">mysql -h 127.0.0.1 -P 3306 -u root -p
+</code></pre>
+<p>注意，-p 后面不要加密码，会把密码当成数据库的库名</p>
+<p><em><strong>quit 或者 exit 退出 mysql</strong></em></p>
+<p>问题：</p>
+<p><code>ERROR 2026 (HY000): TLS/SSL error: SSL is required, but the server does not support it</code></p>
+<p>连接时添加参数 <code>--ssl-mode=DISABLED</code></p>
+<ul>
+<li>DISABLED 与参数 skip-ssl 一样，不使用 SSL/TLS 建立加密连接</li>
+<li>PREFERRED 优先尝试使用 SSL/TLS 建立加密连接，如果无法建立则尝试建立非 SSL/TLS 连接</li>
+<li>REQUIRED 只会尝试使用 SSL/TLS 建立加密连接</li>
+<li>VERIFY_CA 与 REQUIRED 行为一样，与此同时会验证 server 端的证书是否有效</li>
+<li>VERIFY_IDENTITY 与 VERIFY_CA 行为一样，与此同时验证 server 端证书的 host 是否与实际连接的 hostname 一致</li>
+</ul>
+<p>3、ftp 登录</p>
+<pre><code class="language-shell">ftp user@192.168.0.211
+# 匿名登录用户名 anonymous
+ftp anonymous@192.168.0.211
+</code></pre>
+<p>常用 ftp 命令</p>
+<pre><code class="language-text">dir：显示服务器目录和文件列表。可以使用通配符“_”和“?”，比如，显示当前目录中所有扩展名为jpg的文件，可使用命令 dir _.jpg。
+ls：显示服务器简易的文件列表
+cd：进入服务器指定的目录。cd命令中必须带目录名。比如 cd main 表示进入当前目录下的main子目录
+pwd：查看FTP服务器上的当前工作目录
+rename filename newfilename：重命名FTP服务器上的文件
+deletefilename：删除FTP服务器上的文件
+help[cmd]：显示FTP命令的帮助信息，cmd是命令名，如果不带参数，则显示所有FTP命令
+close：结束与服务器的FTP会话  
+quit：结束与服务器的FTP会话并退出FTP环境
+
+# 下载文件
+type：查看当前的传输方式  
+ascii：设定传输方式为ASCII码方式  
+binary：设定传输方式为二进制方式
+get：下载指定文件 get filename [newname](filename为下载的FTP服务器上的文件名，newname为保存在本都计算机上时使用的名字，如果不指定newname，文件将以原名保存。
+mget：下载多个文件mget filename [filename ....]（mget命令支持通配符“”和“?”，比如：mget .mp3 表示下载FTP服务器当前目录下的所有扩展名为mp3的文件。）
+
+# 上传文件
+put：上传指定文件 put filename [newname]
+send：上传指定文件 send filename [newname] 
+# filename为上传的本地文件名，newname为上传至FTP服务器上时使用的名字，如果不指定newname，文件将以原名上传。
+# 上传文件前，应该根据文件的类型设置传输方式，本机的工作目录也应该设置为上传文件所在的目录。
+# 这里的send和put方法用法都基本相同，但是上传速度send却要比put快很多，有兴趣的人可以去研究下。
+</code></pre>
+<h2 id="systemctl-命令" tabindex="-1"><a class="header-anchor" href="#systemctl-命令"><span>systemctl 命令</span></a></h2>
+<pre><code>service命令：
+
+service apache2 stop
+
+systemctl命令：
+
+确定是否可以使用systemctl命令
+
+# 查看版本
+systemctl --version
+# 查看第一个
+ps -p 1
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/002.png" alt="" class="post-image"></p>
+<p>简单使用</p>
+<table>
+<thead>
+<tr>
+<th>管理服务</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查看服务状态</td>
+<td>systemctl status apache 2</td>
+</tr>
+<tr>
+<td>启动服务</td>
+<td>systemctl start apache 2</td>
+</tr>
+<tr>
+<td>停止服务</td>
+<td>systemctl stop apache 2</td>
+</tr>
+<tr>
+<td>重启服务</td>
+<td>systemctl restart apache 2</td>
+</tr>
+<tr>
+<td>重新加载配置文件（不终止服务）</td>
+<td>systemctl reload apache 2</td>
+</tr>
+<tr>
+<td>开机自启动</td>
+<td>systemctl enable apache 2</td>
+</tr>
+<tr>
+<td>禁止开机自启动</td>
+<td>systemctl disable apache 2</td>
+</tr>
+</tbody>
+</table>
+<p>要查看系统中所有的服务状态：<code>systemctl list-units --type=service</code>（启动（active）、已停止（inactive）、已禁用（disabled））</p>
+<h2 id="各种下载命令" tabindex="-1"><a class="header-anchor" href="#各种下载命令"><span>各种下载命令</span></a></h2>
+<p>Linux 的发行版本可以大体分为两类，一类是商业公司维护的发行版本 RedHat 系列，另一类是社区组织维护的发行版本 Debian 系列.</p>
+<p>RedHat 系列：RHEL 和 CentOS</p>
+<p>Debian 系列：Debian 和 Ubuntu</p>
+<p><strong>RedHat 系列</strong></p>
+<p>常见的安装包格式 rpm 包, 安装 rpm 包的命令是“rpm -参数”</p>
+<p>包管理工具 yum</p>
+<p>支持 tar 包</p>
+<p><strong>Debian 系列</strong></p>
+<p>常见的安装包格式 deb 包, 安装 deb 包的命令是“dpkg -参数”</p>
+<p>包管理工具 apt-get</p>
+<p>支持 tar 包</p>
+<h3 id="yum" tabindex="-1"><a class="header-anchor" href="#yum"><span>yum</span></a></h3>
+<p>yum 可以用于运作 rpm 包，例如在 Fedora 系统上对某个软件的管理：</p>
+<pre><code class="language-bash">1. 列出所有可更新的软件清单命令：yum check-update 
+2. 更新所有软件命令：yum update 
+3. 仅安装指定的软件命令：yum install &lt;package_name&gt; 
+4. 仅更新指定的软件命令：yum update &lt;package_name&gt; 
+5. 列出所有可安裝的软件清单命令：yum list 
+6. 删除软件包命令：yum remove &lt;package_name&gt; 
+7. 查找软件包命令：yum search &lt;keyword&gt;
+</code></pre>
+<h3 id="apt-get-和-apt" tabindex="-1"><a class="header-anchor" href="#apt-get-和-apt"><span>apt-get 和 apt</span></a></h3>
+<p>命令一般需要<strong>root 权限</strong>执行，所以一般跟着 sudo 命令。</p>
+<p>apt-get 可以用于运作 deb 包，apt 可以看作 apt-get 和 apt-cache 命令的子集, 可以为包管理提供必要的命令选项。apt-get 虽然没被弃用，但作为普通用户，还是应该<strong>首先使用 apt</strong>。</p>
+<pre><code class="language-shell">apt update  # 列出所有可更新的软件清单命令，只检查，不更新
+apt upgrade  # 升级软件包
+apt list --upgradeable  # 列出可更新的软件包及版本信息
+apt full-upgrade  # 升级软件包，删除旧包
+apt update &lt;package_name&gt;  # 更新指定的软件命令
+apt install --only-upgrade package_name  # 同上
+apt clean  # 清除缓存
+apt autoclean  # 与 clean 不同的是，autoclean 只删除那些无法从仓库中下载的包
+
+
+
+</code></pre>
+<pre><code class="language-bash">安装指定的软件命令：sudo apt install &lt;package_name&gt; 
+安装多个软件包：sudo apt install &lt;package_1&gt; &lt;package_2&gt; &lt;package_3&gt; 
+显示软件包具体信息,例如：版本号，安装大小，依赖关系等等：sudo apt show &lt;package_name&gt; 
+删除软件包命令：sudo apt remove &lt;package_name&gt; 
+清理不再使用的依赖和库文件: sudo apt autoremove 
+移除软件包及配置文件: sudo apt purge &lt;package_name&gt; 
+查找软件包命令：sudo apt search &lt;keyword&gt; 
+列出所有已安装的包：apt list --installed 
+列出所有已安装的包的版本信息：apt list --all-versions
+</code></pre>
+<p>apt 和 apt-get 二者区别： <a href="https://blog.csdn.net/liudsl/article/details/79200134">https://blog.csdn.net/liudsl/article/details/79200134</a></p>
+<p>apt update、upgrade、dist-upgrade、full-upgrade 的区别</p>
+<p><img src="/static/images/操作系统使用/images/image-20241007182751749.png" alt="" class="post-image"></p>
+<p>实例： <a href="https://www.runoob.com/linux/linux-comm-apt.html">https://www.runoob.com/linux/linux-comm-apt.html</a></p>
+<p>常用参数：</p>
+<p><strong>-s</strong> ：不实际安装。模拟执行命令</p>
+<p><strong>-y</strong> ：假定对所有的询问选 yes，不提示</p>
+<p>查看已经安装的软件</p>
+<pre><code class="language-shell">apt list --installed
+</code></pre>
+<p>apt search -n nmap
+apt search --names-only nmap
+apt-cache madison  package name ：列出所有来源的版本
+apt-cache policy  package name ：列出所有来源的版本。信息会比上面详细一点</p>
+<h3 id="dpkg" tabindex="-1"><a class="header-anchor" href="#dpkg"><span>dpkg</span></a></h3>
+<pre><code class="language-shell"># 查询
+dpkg -l  # 查看已安装软件包
+dpkg -l vim  # 查询vim包信息
+dpkg -l | grep name  # 查找完整软件包名
+dpkg -L name  # 查看软件安装到什么地方
+dpkg -s name  # 查看已安装的包的详细信息
+
+# 安装
+dpkg -i file.deb  # 安装软件 -i，--install 
+dpkg -i --instdir=/to/your/customer/path ***.deb  # 安装在指定路径，默认在 /opt/目录下
+dpkg -i --force-depends ***.deb  # 强制安装，忽略依赖
+
+# 删除
+dpkg -r name  # 卸载软件包，但是它的配置文件还存在
+dpkg -P name  # # 卸载软件包，同时删除其配置文件
+</code></pre>
+<p>安装时报依赖错误，运行命令解决：<code>apt -f install</code></p>
+<h3 id="wget" tabindex="-1"><a class="header-anchor" href="#wget"><span>wget</span></a></h3>
+<p>wget 不是安装方式，它是一种下载工具，类似于迅雷。</p>
+<p>通过 HTTP、HTTPS、FTP 三个最常见的 TCP/IP 协议下载，并可以使用 HTTP 代理，名字是 World Wide Web”与“get”的结合。如果要下载一个软件, 可以直接运行：</p>
+<p>wget 参数：</p>
+<ul>
+<li><code>-O 文件名</code>：将下载的文件保存为指定的文件名。</li>
+<li><code>-P 目录</code>：将下载的文件保存到指定的目录。</li>
+</ul>
+<p>-O：将下载的文件存放到指定的文件夹下，同时重命名下载的文件</p>
+<pre><code class="language-shell">wget -O 1.tar.gz https://github.com/shack2/SNETCracker/archive/refs/tags/1.0.20190715.tar.gz
+</code></pre>
+<p>下载时提供用户名和密码</p>
+<pre><code class="language-shell">wget --user admin --password admin123 --no-check-certificate https://x.x.x.x/images/image-20221021192532311.png
+# --no-check-certificate：不检查SSL证书的有效性
+</code></pre>
+<h3 id="curl-命令" tabindex="-1"><a class="header-anchor" href="#curl-命令"><span>curl 命令</span></a></h3>
+<p>参考： <a href="https://www.ruanyifeng.com/blog/2019/09/curl-reference.html">https://www.ruanyifeng.com/blog/2019/09/curl-reference.html</a></p>
+<p><strong>-O</strong>：参数将服务器回应保存成文件，并将 URL 的最后部分当作文件名。</p>
+<p><strong>-o</strong>：参数将服务器的回应保存成文件，等同于 <code>wget</code> 命令</p>
+<pre><code class="language-shell"># 将 www.example.com保存成example.html 。
+curl -o example.html https://www.example.com 
+
+# 将服务器回应保存成文件，文件名为 bar.html。
+curl -O https://www.example.com/foo/bar.html
+</code></pre>
+<p><strong>-L</strong>：参数会让 HTTP 请求跟随服务器的重定向。curl 默认不跟随重定向</p>
+<p><strong>-v</strong>：输出通信的整个过程，用于调试</p>
+<p><strong>-s</strong>：参数将不输出错误和进度信息。命令一旦发生错误，不会显示错误信息。不发生错误的话，会正常显示运行结果。</p>
+<h2 id="打包/压缩命令" tabindex="-1"><a class="header-anchor" href="#打包/压缩命令"><span>打包/压缩命令</span></a></h2>
+<p>打包跟压缩的区别：</p>
+<p>打包是指将多个文件或者目录放在一起，形成一个总的包，这样便于保存和传输，但是大小是没有变化的，压缩是指将一个或者多个大文件或者目录通过压缩算法使文件的体积变小以达到压缩的目的，可以节省存储空间，在压缩的时候通常是先打包再压缩；</p>
+<p>linux 主要有三种压缩方式：</p>
+<ul>
+<li>
+<p>gzip：是公认的压缩这速度最快，压缩大文件的时候与其他的压缩方式相比更加明显，历史最久，应用最广泛的压缩方式</p>
+</li>
+<li>
+<p>bzip：压缩形成的文件小，但是可用性不如 gzip</p>
+</li>
+<li>
+<p>xz：是最新的压缩方式，可以自动提供最佳的压缩率</p>
+</li>
+</ul>
+<h3 id="tar-命令" tabindex="-1"><a class="header-anchor" href="#tar-命令"><span>tar 命令</span></a></h3>
+<p>我一般使用 tar 命令就两种</p>
+<p>打包压缩：<code>tar -czvf 打包文件名  要打包的文件</code></p>
+<p>解包解压缩：<code>tar -xzvf 打包文件名  -C 解压到指定目录</code></p>
+<p>tar 命令可以进行打包和压缩两种操作</p>
+<p><strong>-c  产生新的包</strong></p>
+<p><strong>-C  解压到指定的目录</strong></p>
+<p><strong>-x  解包</strong></p>
+<p><strong>-f  指定包的文件名，用在最后一个参数 (必须放在后面)</strong></p>
+<p><strong>-v  详细显示处理的文件</strong></p>
+<p><strong>-z  用 gzip 属性压缩或解压</strong></p>
+<p>-j  有 bzip 2 属性压缩或解压</p>
+<p>-r  像压缩归档文件末尾追加文件</p>
+<p>-u  更新原压缩包中的文件，仅将较新的文件附加到存档中</p>
+<p>-t  列出存档中文件的目录</p>
+<p>打包操作：tar -cvf 打包文件名要打包的文件</p>
+<p>例如：<code>tar -cvf 11.tar ./*</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20230403073147786.png" alt="" class="post-image"></p>
+<p>解包操作：<code>tar -xvf 打包文件名</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20230403073230528.png" alt="" class="post-image"></p>
+<p><code>tar -xvf 打包文件名  -C 解压到指定目录</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20230403073306514.png" alt="" class="post-image"></p>
+<p>压缩和解压缩操作</p>
+<p>gzip 是 GNU 组织开发的一个压缩程序，. gz 结尾的文件就是 gzip 压缩的结果。与 gzip 相对的解压程序是 gunzip。 tar 中使用-z 这个参数来调用 gzip。</p>
+<p>一般再用 tar 命令时都是打包和压缩一起用的，只不过多了一个压缩用的参数-z 或-j</p>
+<p>tar -czvf 打包文件名要打包的文件</p>
+<p>tar -xzvf 打包文件名</p>
+<p>tar -xzvf 打包文件名  -C 解压到指定目录</p>
+<p>注意：tar 命令打包压缩好的文件后缀是 xxx.<em>tar. gz</em>（方便你我他）</p>
+<h3 id="zip-和-unzip-命令" tabindex="-1"><a class="header-anchor" href="#zip-和-unzip-命令"><span>zip 和 unzip 命令</span></a></h3>
+<p>在使用 zip 跟 unzip 命令之前先查看系统有没有安装这两个命令的包，没有的话要自己安装</p>
+<p>apt 安装</p>
+<p>sudo apt install zip</p>
+<p>sudo apt install unzip</p>
+<p>yum 安装</p>
+<p>yum install -y unzip zip</p>
+<p>1、zip 命令</p>
+<pre><code class="language-shell">zip [参数] [压缩包名] [压缩的目录或者文件的路径]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>-m</th>
+<th>将文件压缩后，删除原文件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>-q</td>
+<td>安静模式，在压缩的时候不显示指令执行的过程</td>
+</tr>
+<tr>
+<td>-r</td>
+<td>递归压缩，将自定目录下的所有子文件以及文件一起处理</td>
+</tr>
+<tr>
+<td>-x</td>
+<td>”文件列表“，压缩时排除文件列表中的文件</td>
+</tr>
+</tbody>
+</table>
+<p>zip   -qr   tr 1. zip   ./</p>
+<p><img src="/static/images/操作系统使用/images/image-20230403074013438.png" alt="" class="post-image"></p>
+<p>zip  -qr  tr 2. zip   桌面   tr 1. zip</p>
+<p>2、unzip 命令</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">-c</td>
+<td>将解压缩的结果显示到屏幕上（显示每一个目录下的每一个文件的内容），同时对字符做适当的转换，但是并没有解压压缩包</td>
+</tr>
+<tr>
+<td style="text-align:center">-l</td>
+<td>显示压缩文件内所包含的文件</td>
+</tr>
+<tr>
+<td style="text-align:center">-t</td>
+<td>检查压缩文件是否正确</td>
+</tr>
+<tr>
+<td style="text-align:center">-v</td>
+<td>显示压缩文件的详细信息</td>
+</tr>
+<tr>
+<td style="text-align:center">-q</td>
+<td>安静模式，执行时不显示任何信息</td>
+</tr>
+<tr>
+<td style="text-align:center">-d</td>
+<td>指定文件解压后存储的目录</td>
+</tr>
+<tr>
+<td style="text-align:center">-x</td>
+<td>指定不要处理压缩文件中的那些文件</td>
+</tr>
+</tbody>
+</table>
+<p>使用 -v 显示的信息比使用-l 显示的信息更加详细</p>
+<p><code>unzip -q -d ./pikachu tt.zip</code></p>
+<h2 id="磁盘管理" tabindex="-1"><a class="header-anchor" href="#磁盘管理"><span>磁盘管理</span></a></h2>
+<p>du，disk usage, 是通过搜索文件来计算每个文件的大小然后累加，du 能看到的文件只是一些当前存在的，没有被删除的。他计算的大小就是当前他认为存在的所有文件大小的累加和。</p>
+<p>df，disk free，通过文件系统来快速获取空间大小的信息，当我们删除一个文件的时候，这个文件不是马上就在文件系统当中消失了，而是暂时消失了，当所有程序都不用时，才会根据 OS 的规则释放掉已经删除的文件， df 记录的是通过文件系统获取到的文件的大小，他比 du 强的地方就是能够看到已经删除的文件，而且计算大小的时候，把这一部分的空间也加上了，更精确了。</p>
+<p>当文件系统也确定删除了该文件后，这时候 du 与 df 就一致了。</p>
+<h3 id="df-的使用" tabindex="-1"><a class="header-anchor" href="#df-的使用"><span>df 的使用</span></a></h3>
+<p>df 以磁盘分区为单位查看文件系统，可以获取硬盘被占用了多少空间，目前还剩下多少空间等信息。</p>
+<p><strong>-h</strong>：人类可阅读的方式显示</p>
+<p><img src="/static/images/操作系统使用/images/image-20220327151241657.png" alt="" class="post-image"></p>
+<table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Filesystem</td>
+<td>文件系统对应的设备文件的路径名</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>分区大小</td>
+</tr>
+<tr>
+<td>Used</td>
+<td>已使用容量</td>
+</tr>
+<tr>
+<td>Avail</td>
+<td>还可以使用的容量</td>
+</tr>
+<tr>
+<td>Use%</td>
+<td>已用百分比</td>
+</tr>
+<tr>
+<td>Mounted on</td>
+<td>指定的文件系统的挂载点</td>
+</tr>
+</tbody>
+</table>
+<h3 id="du-的使用" tabindex="-1"><a class="header-anchor" href="#du-的使用"><span>du 的使用</span></a></h3>
+<p>du 的英文原义为 disk usage，含义为显示磁盘空间的使用情况，用于查看当前目录的总大小。</p>
+<p>常用命令：</p>
+<p>查看当前目录的大小</p>
+<pre><code class="language-bash">du -sh
+-s或--summarize 仅显示指定目录或文件的总大小，而不显示其子目录的大小。
+-h或--human-readable 以K，M，G为单位，提高信息的可读性。
+-m或--megabytes 以1MB为单位
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20220327152844705.png" alt="" class="post-image"></p>
+<p>查询当前目录下每个文件或者目录的大小</p>
+<pre><code class="language-bash"> du -h --max-depth=1
+</code></pre>
+<p>--max-depth 代表的是查看的目录层级，1 代表查看一级目录</p>
+<p><strong>du -h 目录名</strong>：查看指定文件夹下的所有文件大小（包含子文件夹）</p>
+<p><img src="/static/images/操作系统使用/images/image-20220327152738778.png" alt="" class="post-image"></p>
+<p>查看当前目录下每个文件及文件夹的大小</p>
+<pre><code class="language-shell">du -sh ./*
+</code></pre>
+<h3 id="fdisk-的使用" tabindex="-1"><a class="header-anchor" href="#fdisk-的使用"><span>fdisk 的使用</span></a></h3>
+<p>fdisk 可以划分磁盘分区，需要在 root 用户下使用，可以看到整个硬盘的信息，包括 swap 分区</p>
+<p><code>fdisk</code> 允许我们在每块硬盘上创建最多四个主分区。它们中的其中一个可以作为扩展分区，并下设多个逻辑分区。1-4 扇区作为主分区被保留，逻辑分区从扇区 5 开始。</p>
+<p><img src="/static/images/操作系统使用/images/image-20220419100029205.png" alt="" class="post-image"></p>
+<p>字段含义：</p>
+<ul>
+<li>Device：分区的设备文件名。</li>
+<li>Boot：是否为启动引导分区，在这里 /dev/vda 1 为启动引导分区。</li>
+<li>Start：起始柱面，代表分区从哪里开始。</li>
+<li>End：终止柱面，代表分区到哪里结束。</li>
+<li>Blocks：分区的大小，单位是 KB。</li>
+<li>id：分区内文件系统的 ID。在 fdisk 命令中，可以使用 &quot;i&quot; 查看。</li>
+<li>System：分区内安装的系统是什么。</li>
+</ul>
+<p>fdisk 命令： <a href="https://zhuanlan.zhihu.com/p/56273534">https://zhuanlan.zhihu.com/p/56273534</a> ， <a href="https://www.cnblogs.com/yizhipanghu/p/10118983.html">https://www.cnblogs.com/yizhipanghu/p/10118983.html</a></p>
+<h2 id="free-命令" tabindex="-1"><a class="header-anchor" href="#free-命令"><span>free 命令</span></a></h2>
+<p>free 命令是 Linux 系统中最简单和最常用的内存查看命令</p>
+<p>-b, –bytes： 以 Byte 为单位显示内存使用情况</p>
+<p>-k, –kilo： 以 KB 为单位，这也是默认值</p>
+<p>-m, –mega： 以 MB 为单位显示内容使用情况</p>
+<p>-g, –giga： 以 GB 为单位显示内存使用情况</p>
+<p><img src="/static/images/操作系统使用/images/image-20230331110823501.png" alt="" class="post-image"></p>
+<p>-h, –human，自动将数值转换为人类易读形式（常用）</p>
+<p>-c, –count，展示结果 count 次，需与-s 配合使用</p>
+<p>-s, –seconds，动态刷新内存使用情况的间隔</p>
+<p><img src="/static/images/操作系统使用/images/image-20230331110904349.png" alt="" class="post-image"></p>
+<p>free -h -c 3 -s 2  # 刷新三次，间隔为两秒</p>
+<p><img src="/static/images/操作系统使用/images/image-20230331110934064.png" alt="" class="post-image"></p>
+<p>各个字段的含义</p>
+<p>Mem 行是内存的使用情况。</p>
+<p>Swap 行是交换空间的使用情况</p>
+<table>
+<thead>
+<tr>
+<th>字段名</th>
+<th style="text-align:center">含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>total</td>
+<td style="text-align:center">内存总数</td>
+</tr>
+<tr>
+<td>used</td>
+<td style="text-align:center">已经使用的内存数</td>
+</tr>
+<tr>
+<td>free</td>
+<td style="text-align:center">空闲的内存数</td>
+</tr>
+<tr>
+<td>shared</td>
+<td style="text-align:center">多个进程共享的内存总额</td>
+</tr>
+<tr>
+<td>buffers</td>
+<td style="text-align:center">缓存内存数，可回收</td>
+</tr>
+<tr>
+<td>cached</td>
+<td style="text-align:center">缓存内存数，可回收</td>
+</tr>
+<tr>
+<td>available</td>
+<td style="text-align:center">显示还可以被应用程序使用的物理内存大小</td>
+</tr>
+</tbody>
+</table>
+<p>free 与 available 区别 free 是真正尚未被使用的物理内存数量。至于 available 就比较有意思了，它是从应用程序的角度看到的可用内存数量。Linux 内核为了提升磁盘操作的性能，会消耗一部分内存去缓存磁盘数据，就是我们介绍的 buffer 和 cache。所以对于内核来说，buffer 和 cache 都属于已经被使用的内存。当应用程序需要内存时，如果没有足够的 free 内存可以用，内核就会从 buffer 和 cache 中回收内存来满足应用程序的请求。所以从应用程序的角度来说，available = free + buffer + cache。请注意，这只是一个很理想的计算方式，实际中的数据往往有较大的误差。</p>
+<p>参考： <a href="https://blog.csdn.net/liuwkk/article/details/108820845">https://blog.csdn.net/liuwkk/article/details/108820845</a></p>
+<h2 id="进程管理命令" tabindex="-1"><a class="header-anchor" href="#进程管理命令"><span>进程管理命令</span></a></h2>
+<p><strong>ps 和 top</strong> 命令常用来查看 Linux 系统进程相关信息。<strong>kill</strong>用来结束进程</p>
+<p>查看进程时的一些字段含义</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">字段名</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">%CPU</td>
+<td>占用 CPU 的使用率</td>
+</tr>
+<tr>
+<td style="text-align:center">%MEM</td>
+<td>占用的内存的使用率</td>
+</tr>
+<tr>
+<td style="text-align:center">VSZ</td>
+<td>进程的虚拟内存大小</td>
+</tr>
+<tr>
+<td style="text-align:center">RSS</td>
+<td>驻留集的大小，可以理解为内存中页的数量</td>
+</tr>
+<tr>
+<td style="text-align:center">TTY</td>
+<td>控制终端的 ID</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>STAT</strong></td>
+<td>也就是当前进程的状态，其中 S-睡眠，s-表示该进程是会话的先导进程，N-表示进程拥有比普通优先级更低的优先级，R-正在运行，D-短期等待，Z-僵死进程，T-被跟踪或者被停止等等</td>
+</tr>
+<tr>
+<td style="text-align:center">STRAT</td>
+<td>这个很简单，就是该进程启动的时间</td>
+</tr>
+<tr>
+<td style="text-align:center">TIME</td>
+<td>进程已经消耗的 CPU 时间，注意是消耗 CPU 的时间</td>
+</tr>
+<tr>
+<td style="text-align:center">COMMOND</td>
+<td>命令的名称和参数</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ps" tabindex="-1"><a class="header-anchor" href="#ps"><span>ps</span></a></h3>
+<p>ps 命令：可以查看进程的瞬间信息。</p>
+<p><strong>-A</strong> ：显示所有进程</p>
+<p><strong>-u</strong> ：查看指定用户下的进程</p>
+<p><img src="/static/images/操作系统使用/images/image-20220402101742773.png" alt="" class="post-image"></p>
+<p><strong>-a</strong> ：显示 shell 前台运行命令的进程，但不包括 shell 本身</p>
+<p><strong>a</strong> ：关于当前 shell 运行的所有进程</p>
+<p><strong>x</strong> ：显示所有进程，不以终端机来区分。</p>
+<p><strong>-f</strong> ：显示 UID, PPIP, C 与 STIME 栏位。</p>
+<p><strong>f</strong> ：用 ASCII 字符显示树状结构，表达进程间的相互关系</p>
+<p><img src="/static/images/操作系统使用/images/image-20220402090152700.png" alt="" class="post-image"></p>
+<p><strong>-e</strong> ：此参数的效果和指定&quot;-A&quot;参数相同。</p>
+<p><strong>e</strong> ：列出进程时，显示每个进程所使用的环境变量。</p>
+<p><img src="/static/images/操作系统使用/images/image-20220402085602728.png" alt="" class="post-image"></p>
+<p>常用实例：</p>
+<p><em><strong>ps -ef</strong></em> ：和 grep 命令结合用来查找很方便</p>
+<p><img src="/static/images/操作系统使用/images/image-20220402102117293.png" alt="" class="post-image"></p>
+<p><em><strong>ps aux 或 ps -aux</strong></em> ：显示的信息很全</p>
+<p><img src="/static/images/操作系统使用/images/image-20220402100834348.png" alt="" class="post-image"></p>
+<p>ps auxc 或 ps -auxc</p>
+<p>ps axjf 或 ps -axjf</p>
+<p>ps axjfc 或 ps -axjfc</p>
+<table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>%CPU</td>
+<td>占用 CPU 的使用率</td>
+</tr>
+<tr>
+<td>%MEM</td>
+<td>占用的内存的使用率</td>
+</tr>
+<tr>
+<td>VSZ</td>
+<td>进程的虚拟内存大小</td>
+</tr>
+<tr>
+<td>RSS</td>
+<td>驻留集的大小，可以理解为内存中页的数量</td>
+</tr>
+<tr>
+<td>TTY</td>
+<td>控制终端的 ID</td>
+</tr>
+<tr>
+<td>STAT</td>
+<td>也就是当前进程的状态，其中 S-睡眠，s-表示该进程是会话的先导进程，N-表示进程拥有比普通优先级更低的优先级，R-正在运行，D-短期等待，Z-僵死进程，T-被跟踪或者被停止等等</td>
+</tr>
+<tr>
+<td>STRAT</td>
+<td>这个很简单，就是该进程启动的时间</td>
+</tr>
+<tr>
+<td>TIME</td>
+<td>进程已经消耗的 CPU 时间，注意是消耗 CPU 的时间</td>
+</tr>
+<tr>
+<td>COMMOND</td>
+<td>命令的名称和参数</td>
+</tr>
+</tbody>
+</table>
+<h3 id="top" tabindex="-1"><a class="header-anchor" href="#top"><span>top</span></a></h3>
+<p><strong>top 命令</strong> ：可以持续的监视进程的信息。</p>
+<p><img src="/static/images/操作系统使用/images/image-20220518093906434.png" alt="" class="post-image"></p>
+<p>先利用 <code>top</code> 命令进入视图，再 <code>f</code> 键看下全称信息，再 <code>q</code> 退出回到 top 视图</p>
+<p>参考： <a href="https://www.jianshu.com/p/8a6754f919c5">https://www.jianshu.com/p/8a6754f919c5</a></p>
+<ul>
+<li>-d 秒数：指定 top 命令每隔几秒更新。默认是 3 秒；</li>
+<li>-b：使用批处理模式输出。一般和&quot;-n&quot;选项合用，用于把 top 命令重定向到文件中；</li>
+<li>-n 次数：指定 top 命令执行的次数。一般和&quot;-&quot;选项合用；</li>
+<li>-p 进程 PID：仅查看指定 ID 的进程；</li>
+<li>-s：使 top 命令在安全模式中运行，避免在交互模式中出现错误；</li>
+<li>-u 用户名：只监听某个用户的进程</li>
+<li>q：退出 top 命令；</li>
+</ul>
+<p><a href="http://c.biancheng.net/view/1065.html">http://c.biancheng.net/view/1065.html</a></p>
+<h3 id="kill" tabindex="-1"><a class="header-anchor" href="#kill"><span>kill</span></a></h3>
+<p>常用命令</p>
+<pre><code class="language-shell"># 利用 pid 杀死进程
+kill pid 编号
+
+# 强制杀死
+kill -kill Pid
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20220402104821320.png" alt="" class="post-image"></p>
+<h2 id="网络管理命令" tabindex="-1"><a class="header-anchor" href="#网络管理命令"><span>网络管理命令</span></a></h2>
+<p>ifconfig、route、arp 和 netstat 等命令行工具（它们统称为 net-tools），管理和排查各种网络配置。这类工具原先起源于 BSD TCP/IP 工具箱，旨在配置老式 Linux 内核的网络功能。自 2001 年以后，它在 Linux 社区的发展就止步不前了。Debian ，Arch Linux ，CentOS/RHEL 7 等一些 Linux 发行版已经弃用了 net-tools，其他发行版计划弃用 net-tools，改而使用 iproute 2。</p>
+<p>参考： <a href="https://blog.csdn.net/weixin_39094034/article/details/113479962">https://blog.csdn.net/weixin_39094034/article/details/113479962</a></p>
+<p><img src="/static/images/操作系统使用/images/image-20230406175000834.png" alt="" class="post-image"></p>
+<p>ifconfig</p>
+<p>参考： <a href="https://juejin.cn/post/7029575246919237663">https://juejin.cn/post/7029575246919237663</a></p>
+<h2 id="用户相关命令" tabindex="-1"><a class="header-anchor" href="#用户相关命令"><span>用户相关命令</span></a></h2>
+<h3 id="一、用户查看命令" tabindex="-1"><a class="header-anchor" href="#一、用户查看命令"><span>一、用户查看命令</span></a></h3>
+<p>whoami、who、w、last</p>
+<p>whoami 命令</p>
+<p>打印当前登录的用户名称</p>
+<pre><code class="language-shell">root@kali :~# whoami
+root
+</code></pre>
+<p>who 命令</p>
+<p>who 命令用于显示系统中有哪些使用者正在上面，显示的资料包含了使用者 ID、使用的终端机、从哪边连上来的、上线时间、呆滞时间、CPU 使用量、动作等等</p>
+<pre><code class="language-shell">root@kali :~# who
+root     tty 7         2022-03-04 12:27 (:0)
+</code></pre>
+<p>常用参数：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>-u</td>
+<td>列出已登录的用户</td>
+</tr>
+<tr>
+<td>-H 或--heading</td>
+<td>显示各栏位的标题信息列。</td>
+</tr>
+<tr>
+<td>-l</td>
+<td>列出任何登录进程。</td>
+</tr>
+<tr>
+<td>-r</td>
+<td>显示运行级别</td>
+</tr>
+<tr>
+<td>-b</td>
+<td>系统最近启动时间和日期</td>
+</tr>
+</tbody>
+</table>
+<p>w 命令</p>
+<p>用来查看登陆者的信息及他们的行为</p>
+<p>参数：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>-h</td>
+<td>不显示标题</td>
+</tr>
+<tr>
+<td>-V</td>
+<td>显示版本信息</td>
+</tr>
+<tr>
+<td>-s</td>
+<td>简洁模式</td>
+</tr>
+<tr>
+<td>-f</td>
+<td>显示 FROM 选项，也就是远程主机名</td>
+</tr>
+<tr>
+<td>-w</td>
+<td>主要用于执行 su 命令后的情况</td>
+</tr>
+</tbody>
+</table>
+<p>tty 命令</p>
+<p>查看所连接的设备或终端</p>
+<p>last 命令</p>
+<p>查看最近一个月用户登录服务器的情况</p>
+<h3 id="二、用户管理命令" tabindex="-1"><a class="header-anchor" href="#二、用户管理命令"><span>二、用户管理命令</span></a></h3>
+<p>useradd</p>
+<p>使用 useradd 时，如果后面<strong>不添加任何参数</strong>选项，例如：sudo useradd test 创建出来的用户将是默认“三无”用户：一无 Home Directory，二无密码，三无系统 Shell</p>
+<ul>
+<li>-m：创建用户的家目录</li>
+<li>-d：指定用户的家目录路径</li>
+<li>-s：指定用户登入后所使用的shell。默认值为/bin/bash</li>
+</ul>
+<pre><code class="language-shell">useradd git -s /bin/git-bash -M
+# 创建一个不能登录，没有家目录的用户 git
+</code></pre>
+<p>userdel</p>
+<p>adduser</p>
+<p>这是一个脚本，更加方便使用。</p>
+<p><img src="/static/images/操作系统使用/images/image-20250629150743037.png" alt="" class="post-image"></p>
+<h2 id="lsof-命令" tabindex="-1"><a class="header-anchor" href="#lsof-命令"><span>lsof 命令</span></a></h2>
+<p>lsof 是 List Open File 的缩写, 它主要用来获取被进程打开文件的信息，我们都知道，在 Linux 中，一切皆文件，lsof 命令可以查看所有已经打开了的文件，比如: 普通文件，目录，特殊的块文件，管道，socket 套接字，设备，Unix 域套接字等等，同时，它还可以结合 grep 以及 ps 命令进行更多的高级搜索</p>
+<p>默认没有安装，需要权限进行安装：yum install -y lsof</p>
+<p>由于 <code>lsof</code> 命令会输出很多信息，所以上面例子中使用了 <code>lsof | more</code> 来分页显示命令输出结果</p>
+<p>使用 <strong>-u</strong> 选项可以列出指定用户已经打开的文件，该选项后面可以接多个用户名，每个用户名之间用空格隔开，表示列出所有指定用户已打开的所有文件</p>
+<pre><code class="language-shell">lsof -u tt | more
+</code></pre>
+<p>如果要排除指定用户已经打开的文件，可以在用户名前加 <code>^</code> 符号，下面的命令会列出除 <code>tt</code> 用户外其他所有用户已打开了的文件</p>
+<pre><code class="language-shell">lsof -u ^tt | more 
+</code></pre>
+<p><a href="https://www.cnblogs.com/wanng/p/lsof-cmd.html">Linux下 lsof 命令详解 - Linux开发那些事儿 - 博客园 (cnblogs.com)</a></p>
+<h2 id="lastlog" tabindex="-1"><a class="header-anchor" href="#lastlog"><span>lastlog</span></a></h2>
+<p><strong>lastlog 命令</strong> 用于显示系统中所有用户最近一次登录信息。</p>
+<p>lastlog 文件在每次有用户登录时被查询。可以使用 lastlog 命令检查某特定用户上次登录的时间，并格式化输出上次登录日志 <code>/var/log/lastlog</code> 的内容。它根据 UID 排序显示登录名、端口号（tty）和上次登录时间。如果一个用户从未登录过，lastlog 显示 <code>Never logged</code>。注意需要以 root 身份运行该命令。</p>
+<h2 id="mount：挂载命令" tabindex="-1"><a class="header-anchor" href="#mount：挂载命令"><span>mount：挂载命令</span></a></h2>
+<p>-a：将 /etc/fstab 中定义的所有设备挂上</p>
+<p>1）U 盘挂载</p>
+<p>用“fdisk -l”命令查找可用的移动设备。假设找到的设备名为“/dev/sda 1”，用“mkdir /mnt/usb”命令建立一个用于挂载 U 盘的路径。</p>
+<p>如果 U 盘是 FAT 的，则用以下命令挂载：</p>
+<p><strong>mount -t msdos /dev/sda 1 /mnt/usb</strong></p>
+<p>如果是 FAT 32 的，则用以下命令挂载：</p>
+<p><strong>mount -t vfat /dev/sda 1 /mnt/usb</strong></p>
+<p>2）安全移除 U 盘</p>
+<p>由于刚才一直在 U 盘的目录下执行命令，现在要把路径切出去，否则无法移除</p>
+<p>cd /  （cd 命令切换到任意路径都行，只要别在 U 盘的路径下就可以。）</p>
+<p>以下是移除命令（根据挂载路径移除）：</p>
+<p><strong>umount -v /mnt/usb</strong></p>
+<p>或者也可以根据设备名移除：</p>
+<p><strong>umount -v /dev/sda 1</strong></p>
+<p>如果显示无法移除，那么可以查看一下挂载目录下是不是还有 U 盘下的程序在运行。</p>
+<p><strong>lsof | grep usb</strong></p>
+<p>查看进程相关信息，可以通过进程 PID 关闭进程：</p>
+<p><strong>kill -9 [PID]</strong></p>
+<p>也可以用延迟移除命令，等待程序进程关闭再移除：</p>
+<p><strong>umount -vl /mnt/usb   或     umount -vl /dev/sda 1</strong></p>
+<h1 id="netstat-命令" tabindex="-1"><a class="header-anchor" href="#netstat-命令"><span>netstat 命令</span></a></h1>
+<p>netstat 在不同的操作系统下，个别参数代表的含义有差别</p>
+<h2 id="linux-系统下" tabindex="-1"><a class="header-anchor" href="#linux-系统下"><span>Linux 系统下</span></a></h2>
+<p>netstat 用于显示与 IP、TCP、UDP 和 ICMP 协议相关的统计数据，一般用于检验本机各端口的网络连接情况。</p>
+<p><strong>-a 或--all</strong>： 显示所有连线中的 Socket。</p>
+<p><strong>-n 或--numeric</strong>： 直接使用 IP 地址，而不通过域名服务器。</p>
+<p><strong>-p 或--programs</strong>： 显示正在使用 Socket 的程序识别码和程序名称</p>
+<p><strong>-t 或--tcp</strong>： 显示 TCP 传输协议的连线状况。</p>
+<p><strong>-u 或--udp</strong>： 显示 UDP 传输协议的连线状况。</p>
+<p><strong>-V 或--version</strong>： 显示版本信息。</p>
+<p>State 状态说明：</p>
+<p><strong>LISTEN</strong>：侦听来自远方的 TCP 端口的连接请求</p>
+<p><strong>ESTABLISHED</strong>：代表一个打开的连接</p>
+<p>SYN-SENT：再发送连接请求后等待匹配的连接请求（如果有大量这样的状态包，检查是否中招了）</p>
+<p>SYN-RECEIVED：再收到和发送一个连接请求后等待对方对连接请求的确认（如有大量此状态，估计被 flood 攻击了）</p>
+<p>FIN-WAIT-1：等待远程 TCP 连接中断请求，或先前的连接中断请求的确认</p>
+<p>FIN-WAIT-2：从远程 TCP 等待连接中断请求</p>
+<p>CLOSE-WAIT：等待从本地用户发来的连接中断请求</p>
+<p>CLOSING：等待远程 TCP 对连接中断的确认</p>
+<p>LAST-ACK：等待原来的发向远程 TCP 的连接中断请求的确认（不是什么好东西，此项出现，检查是否被攻击）</p>
+<p>TIME-WAIT：等待足够的时间以确保远程 TCP 接收到连接中断请求的确认</p>
+<p>CLOSED：没有任何连接状态</p>
+<h2 id="windows-系统下" tabindex="-1"><a class="header-anchor" href="#windows-系统下"><span>Windows 系统下</span></a></h2>
+<p><strong>-a</strong>：显示所有连接和侦听端口。</p>
+<p><strong>-n</strong>：以数字形式显示地址和端口号。</p>
+<p><strong>-o</strong>：显示拥有的与每个连接关联的进程 ID。</p>
+<pre><code class="language-shell"># 查找端口号 9091
+netstat -ano | findstr &quot;9091&quot;
+</code></pre>
+<h1 id="防火墙" tabindex="-1"><a class="header-anchor" href="#防火墙"><span>防火墙</span></a></h1>
+<p>iptables 和 firewalld</p>
+<p>详情介绍： <a href="https://blog.csdn.net/Bilise/article/details/105372667">https://blog.csdn.net/Bilise/article/details/105372667</a></p>
+<h2 id="iptables" tabindex="-1"><a class="header-anchor" href="#iptables"><span>iptables</span></a></h2>
+<p>netfilter/iptables（简称为 iptables）组成 Linux 平台下的包过滤防火墙，与大多数的 Linux 软件一样，这个包过滤防火墙是免费的，它可以代替昂贵的商业防火墙解决方案，完成封包过滤、封包<a href="https://so.csdn.net/so/search?q=%E9%87%8D%E5%AE%9A%E5%90%91&amp;spm=1001.2101.3001.7020">重定向</a>和网络地址转换（NAT）等功能</p>
+<p>iptables -I INPUT -p tcp --dport 8080 -j ACCEPT  # linux iptables 开放端口命令</p>
+<h1 id="vim-命令" tabindex="-1"><a class="header-anchor" href="#vim-命令"><span>Vim 命令</span></a></h1>
+<p>安装：apt install vim</p>
+<p>1、模式转换图</p>
+<p><img src="/static/images/操作系统使用/images/image-20230331103608381.png" alt="" class="post-image"></p>
+<p>2、默认模式</p>
+<p>1）光标控制</p>
+<p>【h、j、k、l】：分别控制光标左、下、上、右移一格</p>
+<p>【ctrl+b】：屏幕往&quot;后&quot;移动一页</p>
+<p>【ctrl+f】：屏幕往&quot;前&quot;移动一页</p>
+<p>2）删除</p>
+<p>【dd】：删除光标所在行</p>
+<p>【ndd】：删除光标所在的向下 n 行</p>
+<p>3）复制</p>
+<p>【yy】：复制光标所在的那一行</p>
+<p>【nyy】：复制光标所在的向下 n 列</p>
+<p>4）粘贴</p>
+<p>【p】：在光标所在行的下一行粘贴上</p>
+<p>【P】（大写）：则为贴在光标的上一行</p>
+<p><em>选中文字复制粘贴：先在命令模式下按 v 进入 Visual Mode，然后用方向键或 hjkl 选择文本，再按 y 进行复制。</em></p>
+<p>5）查找和替换</p>
+<p>查找：直接输入 / 即可</p>
+<p>/word：向光标向下寻找一个名称为 word 的字符串，按下回车键</p>
+<p>?word：向光标向上寻找一个名称为 word 的字符</p>
+<p>N/n：在搜索结果中切换上/下一个结果</p>
+<p>替换：</p>
+<p>: s/搜索的关键词/新的内容替换光标所在行的第一处符合条件的内容</p>
+<p>: s/搜索的关键词/新的内容/g                        替换光标所在行的全部符合条件的内容</p>
+<p>:%s/搜索的关键词/新的内容替换整个文档中每行第一个符合条件的内容</p>
+<p>:%s/搜索的关键词/新的内容/g                        替换整个文档的符合条件的内容</p>
+<p>3、末行模式</p>
+<p>进入方式（英文输入）：shift 和 :</p>
+<p>1）保存退出</p>
+<p>“: w” ：保存文件</p>
+<p>“:w  路径” ：另存为</p>
+<p>“: q” ：退出文件</p>
+<p>“: wq” ：保存并且退出</p>
+<p>“:q!” ：表示强制退出，刚才做的修改操作不做保存</p>
+<p>2）其它命令</p>
+<p>”: set nu“ ： 显示行号</p>
+<p>“: set nonu” ：与 set nu 相反，为取消行</p>
+<p>“:r   filename” ：在编辑的数据中，读入另一个文件的数据。将这个文件的内容加到光标所在行的下一行后面</p>
+<p>4、编辑模式</p>
+<p>进入方式：a、i、o</p>
+<h1 id="nano-命令" tabindex="-1"><a class="header-anchor" href="#nano-命令"><span>nano 命令</span></a></h1>
+<p>文本编辑工具，通过组合键实现功能</p>
+<p>nano 默认情况下它会自动断行，即在一行中输入过长的内容时自动拆分成几行，但用这种方式来处理某些文件可能会带来问题，比如Linux系统的配置文件，自动断行就会使本来只能写在一行上的内容折断成多行了，有可能造成系统不灵了。因此，如果你想避免这种情况出现，就加上 <code>-w</code> 选项吧。</p>
+<pre><code class="language-shell">nano 路径/文件名  # 没有创建
+nano -w 文件名   # 禁止自动换行
+</code></pre>
+<p>第一行是在声明 nano 的版本和文件名，最下面的三行，分别是文件的状态与两行命令说明。</p>
+<p><img src="/static/images/操作系统使用/images/image-20241205225617760.png" alt="" class="post-image"></p>
+<p>常用快捷键：</p>
+<ul>
+<li>Ctrl + A：光标移至行首</li>
+<li>Ctrl + E：光标移至行尾</li>
+<li>Ctrl + Y：向上滚动一页</li>
+<li>Ctrl + V：向下滚动一页</li>
+<li>Alt+6：复制一整行</li>
+<li>ESC+6：复制一整行（Mac 按键：mac 使用 option + 6 打出来是特殊字符）</li>
+<li>Ctrl+K：剪贴一整行</li>
+<li>Ctrl+U：粘贴</li>
+<li>Ctrl + O：保存文件</li>
+<li>Ctrl + X：退出。如果你修改了文件，下面会询问你是否需要保存修改。输入 Y 确认保存，输入 N 不保存，按 Ctrl+C 取消返回。如果输入了 Y，下一步会让你输入想要保存的文件名。如果不需要修改文件名直接回车就行；若想要保存成别的名字（也就是另存为）则输入新名称然后确定。这个时候也可用 Ctrl+C 来取消返回</li>
+</ul>
+<p>精确复制粘贴</p>
+<p>Ctrl+6 标记开头位置，移动光标，选中文本，然后 Alt+6 进行复制所选区域，Ctrl+U 进行粘贴。（注意：Mac 需要使用 ESC+6 替换 Alt+6）</p>
+<h1 id="awk" tabindex="-1"><a class="header-anchor" href="#awk"><span>awk</span></a></h1>
+<p>指定分隔符输出</p>
+<pre><code class="language-shell">cat /etc/passwd | awk -F ':' '{print $1,$3,$4}'
+# 以&quot;:&quot;为分隔符，输出1，3，4列内容（$0，打印每一行）
+# 必须使用单引号
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20241011034515186.png" alt="" class="post-image"></p>
+<h1 id="sed" tabindex="-1"><a class="header-anchor" href="#sed"><span>sed</span></a></h1>
+<p>删除特定行号</p>
+<pre><code class="language-shell">sed -i '8d' aaa.txt   # 删除第8行数据
+sed -i '6,9d' filename  # 删除[6，9]都删除，6-9之间都删除
+sed -i '$d' filename  # 删除最后一行
+sed -i '/xxyy/d'  # 删除包含xxyy的行
+</code></pre>
+<h1 id="xargs-命令" tabindex="-1"><a class="header-anchor" href="#xargs-命令"><span>xargs 命令</span></a></h1>
+<p>cor</p>
+<h1 id="定时任务" tabindex="-1"><a class="header-anchor" href="#定时任务"><span>定时任务</span></a></h1>
+<p>定时任务是自动化和定期执行任务的重要手段。其中，crontab 和 crond 是两个核心概念。crontab 是 Cron Table 的缩写，是一个用于设置、维护或检查用户的定时任务的命令。通过编辑 crontab 文件，用户可以指定在特定时间或间隔内要执行的命令或脚本。crond 是 Cron Daemon 的缩写，是 Linux 下的一个守护进程，它负责周期性地检查并执行 crontab 中定义的定时任务。</p>
+<p><strong>换句话说，crontab 定义了任务，而 crond 则负责执行这些任务。</strong></p>
+<p>启动 crond 服务</p>
+<pre><code class="language-shell"># 使用systemctl命令
+systemctl status crond  # 查看是否启动
+systemctl start crond   # 启动
+
+# 或者使用service命令也一样
+service crond start
+</code></pre>
+<p>crontab 基本用法</p>
+<pre><code class="language-shell"># 查看当前用户的crontab任务
+crontab -l
+# 查看某个用户的crontab任务
+crontab -l -u username
+# 查看所有用户的crontab任务（root执行）
+cat /etc/passwd | cut -f 1 -d : |xargs -I {} crontab -l -u {}
+
+# 添加或编辑当前用户的定时任务
+crontab -e
+
+# 删除当前用户的定时任务
+crontab -r
+</code></pre>
+<p>如果输入 <code>crontab -e</code> 提示选择编辑器，选择常用的 vim 即可。如果选择错了，输入 <code>select-editor</code> 重新选择</p>
+<p><img src="/static/images/操作系统使用/images/image-20240920103311056.png" alt="" class="post-image"></p>
+<p>格式说明：</p>
+<pre><code class="language-shell">*    *    *   *　  *　　mycommand
+分　 时　 日　 月　 周　 命令
+</code></pre>
+<ul>
+<li><code>*</code>: 表示所有可能的值。例如，<code>* * * * *</code> 表示每分钟都运行一次。</li>
+<li><code>*/n</code>: 表示每 n 个时间单位运行一次。例如，<code>*/5 * * * *</code> 表示每 5 分钟运行一次。</li>
+<li><code>n</code>: 表示特定的时间单位。例如，<code>30 3 * * 1</code> 表示在星期一的凌晨 3 点 30 分执行任务。</li>
+</ul>
+<p>实例说明：</p>
+<pre><code class="language-shell"># 每一分钟执行一次 /bin/ls
+* * * * * /bin/ls
+*/1 * * * * /bin/ls  # 每一分钟
+* */1 * * * /bin/ls    # 每一小时
+10 2 */2 * * /sbin/shutdown -r  # # 每隔两天，在 2:10 重启
+
+
+# 每晚的21:30重启smb
+30 21 * * * /etc/init.d/smb restart
+
+# 每一小时重启smb
+0 */1 * * * /etc/init.d/smb restart
+
+# 每周六、周日的1 : 10重启smb
+10 1 * * 6,0 /etc/init.d/smb restart
+
+</code></pre>
+<p>参考： <a href="https://www.runoob.com/w3cnote/linux-crontab-tasks.html">https://www.runoob.com/w3cnote/linux-crontab-tasks.html</a></p>
+<p>其它写法</p>
+<pre><code class="language-shell">@reboot sleep 60; /root/my-script.sh  # 开机启动后，等60秒再启动脚本
+
+# 其它参数
+@yearly: 等同 0 0 1 1 * 写法，即每年一月一日零时零分。
+@monthly: 在每月一号零时零分执行。
+@daily: 每天零时零分
+@hourly: 每小时零分执行。
+</code></pre>
+<h1 id="查看系统启动时间" tabindex="-1"><a class="header-anchor" href="#查看系统启动时间"><span>查看系统启动时间</span></a></h1>
+<pre><code class="language-shell">last reboot  # 查看系统历史启动的时间
+who -b  # 查看最后一次系统启动的时间。
+who -r  # 查看当前系统运行时间
+</code></pre>
+<h1 id="htpasswd" tabindex="-1"><a class="header-anchor" href="#htpasswd"><span>htpasswd</span></a></h1>
+<p>安装 htpasswd 工具：<code>yum install httpd-tools</code> 或者 <code>apt install apache2-utils</code></p>
+<p>参数：</p>
+<ul>
+<li>-c 创建 passwdfile。如果 passwdfile 已经存在，那么它会重新写入并删去原有内容。</li>
+</ul>
+<pre><code class="language-shell">htpasswd -c ./mypasswd adminuser  # 回车，然后输入adminuser的密码
+htpasswd -c ./mypasswd adminuser  # 如果再来一遍，就会清空文件，重新写入。
+# 可以创建多个用户，见参考或百度查询
+</code></pre>
+<p>参考： <a href="https://www.cnblogs.com/smail-bao/p/5673343.html">https://www.cnblogs.com/smail-bao/p/5673343.html</a></p>
+<h1 id="查看端口占用" tabindex="-1"><a class="header-anchor" href="#查看端口占用"><span>查看端口占用</span></a></h1>
+<pre><code class="language-shell">lsof -i:端口号
+netstat -nultp | grep 端口号
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#简单命令" class="toc-link">简单命令</a></li><li class="toc-item toc-level-2"><a href="#wc" class="toc-link">wc</a></li><li class="toc-item toc-level-2"><a href="#find" class="toc-link">find</a></li><li class="toc-item toc-level-2"><a href="#grep" class="toc-link">grep</a></li><li class="toc-item toc-level-2"><a href="#uniq" class="toc-link">uniq</a></li><li class="toc-item toc-level-2"><a href="#lscpu" class="toc-link">lscpu</a></li><li class="toc-item toc-level-2"><a href="#登录命令" class="toc-link">登录命令</a></li><li class="toc-item toc-level-2"><a href="#systemctl-命令" class="toc-link">systemctl 命令</a></li><li class="toc-item toc-level-2"><a href="#各种下载命令" class="toc-link">各种下载命令</a></li><ul><li class="toc-item toc-level-3"><a href="#yum" class="toc-link">yum</a></li><li class="toc-item toc-level-3"><a href="#apt-get-和-apt" class="toc-link">apt-get 和 apt</a></li><li class="toc-item toc-level-3"><a href="#dpkg" class="toc-link">dpkg</a></li><li class="toc-item toc-level-3"><a href="#wget" class="toc-link">wget</a></li><li class="toc-item toc-level-3"><a href="#curl-命令" class="toc-link">curl 命令</a></li></ul><li class="toc-item toc-level-2"><a href="#打包/压缩命令" class="toc-link">打包/压缩命令</a></li><ul><li class="toc-item toc-level-3"><a href="#tar-命令" class="toc-link">tar 命令</a></li><li class="toc-item toc-level-3"><a href="#zip-和-unzip-命令" class="toc-link">zip 和 unzip 命令</a></li></ul><li class="toc-item toc-level-2"><a href="#磁盘管理" class="toc-link">磁盘管理</a></li><ul><li class="toc-item toc-level-3"><a href="#df-的使用" class="toc-link">df 的使用</a></li><li class="toc-item toc-level-3"><a href="#du-的使用" class="toc-link">du 的使用</a></li><li class="toc-item toc-level-3"><a href="#fdisk-的使用" class="toc-link">fdisk 的使用</a></li></ul><li class="toc-item toc-level-2"><a href="#free-命令" class="toc-link">free 命令</a></li><li class="toc-item toc-level-2"><a href="#进程管理命令" class="toc-link">进程管理命令</a></li><ul><li class="toc-item toc-level-3"><a href="#ps" class="toc-link">ps</a></li><li class="toc-item toc-level-3"><a href="#top" class="toc-link">top</a></li><li class="toc-item toc-level-3"><a href="#kill" class="toc-link">kill</a></li></ul><li class="toc-item toc-level-2"><a href="#网络管理命令" class="toc-link">网络管理命令</a></li><li class="toc-item toc-level-2"><a href="#用户相关命令" class="toc-link">用户相关命令</a></li><ul><li class="toc-item toc-level-3"><a href="#一、用户查看命令" class="toc-link">一、用户查看命令</a></li><li class="toc-item toc-level-3"><a href="#二、用户管理命令" class="toc-link">二、用户管理命令</a></li></ul><li class="toc-item toc-level-2"><a href="#lsof-命令" class="toc-link">lsof 命令</a></li><li class="toc-item toc-level-2"><a href="#lastlog" class="toc-link">lastlog</a></li><li class="toc-item toc-level-2"><a href="#mount：挂载命令" class="toc-link">mount：挂载命令</a></li><li class="toc-item toc-level-2"><a href="#linux-系统下" class="toc-link">Linux 系统下</a></li><li class="toc-item toc-level-2"><a href="#windows-系统下" class="toc-link">Windows 系统下</a></li><li class="toc-item toc-level-2"><a href="#iptables" class="toc-link">iptables</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

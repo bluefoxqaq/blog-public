@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Linux自建yum源和apt源 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Linux自建yum源和apt源
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年7月26日</span>
+                <span style="margin-left: 15px;">📂 分类: 操作系统使用</span>
+            </div>
+
+            <article class="article-content">
+                <p>老版本 linux 系统的安装源都不维护消失了，没有源安装一些常用软件比较麻烦，可以使用 iso 镜像文件搭建简易安装源，安装常用软件包</p>
+<p>参考文章：<a href="https://www.cnblogs.com/mython/p/10898461.html">yum源的三种搭建方式</a>，<a href="https://blog.csdn.net/zhangshenghang/article/details/122316597">CentOS 使用iso镜像安装本地 yum 源</a> ，<a href="https://blog.csdn.net/weixin_43557605/article/details/112322831">使用iso镜像设置Ubuntu系统本地apt源</a>，<a href="https://blog.csdn.net/darkgray11/article/details/139140956">Debian如何配置局域网APT软件仓库</a></p>
+<h2 id="yum-源：网络搭建" tabindex="-1"><a class="header-anchor" href="#yum-源：网络搭建"><span>yum 源：网络搭建</span></a></h2>
+<p>这里以 Centos7 为例</p>
+<p>1）服务器上需要安装有 apache 或 nginx 等服务器，并可以正常访问，这里使用 nginx 为例，服务器 ip 为 <code>192.168.0.211</code> 网站目录为 <code>/var/www/html/</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20240916131036790.png" alt="" class="post-image"></p>
+<p>2）上传 <code>CentOS-7-x86_64-DVD-2009.iso</code> 镜像到服务器上，然后在网站目录下新建一个文件夹，文件夹名随意。</p>
+<pre><code class="language-shell">mkdir /var/www/html/repo
+</code></pre>
+<p>3）将 iso 镜像挂载到创建的目录下 <code>/var/www/html/repo</code></p>
+<pre><code class="language-shell">mount CentOS-7-x86_64-DVD-2009.iso /var/www/html/repo
+</code></pre>
+<p>挂载完成后，repo 目录下会多出一些文件</p>
+<p><img src="/static/images/操作系统使用/images/image-20240916131606437.png" alt="" class="post-image"></p>
+<p>4）启动一台 Centos7 服务器，来到 <code>/etc/yum.repos.d</code> 目录下，删除这个目录下的所有文件，创建一个文件 <code>http.repo</code>，写入以下内容。</p>
+<pre><code class="language-shell">#yum仓库名，可自定义
+[http]
+#yum仓库的描述信息
+name=repo_for_http
+#yum源的网络访问地址。url链接不要填错
+baseurl=http://192.168.0.211/repo/
+#启用仓库
+enabled=1
+# 不进行红帽标签检查
+gpgcheck=0
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20240916132823276.png" alt="" class="post-image"></p>
+<p>至于删除的那些文件的作用和内容，有兴趣可以自行百度或查看上述参考文章。</p>
+<p>验证 yum 源是否成功：<code>yum repolist</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20240916133103189.png" alt="" class="post-image"></p>
+<h2 id="apt-源：网络搭建" tabindex="-1"><a class="header-anchor" href="#apt-源：网络搭建"><span>apt 源：网络搭建</span></a></h2>
+<p>这里以搭建 debian9 为例。</p>
+<p>服务器上需要安装有 apache 或 nginx 等服务器，并可以正常访问，这里使用 nginx 为例，服务器 ip 为 <code>192.168.0.211</code> 网站目录为 <code>/var/www/html/</code></p>
+<p>1）创建目录 <code>debian9</code></p>
+<pre><code class="language-shell">mkdir /var/www/html/debian9
+</code></pre>
+<p>2）上传 iso 镜像文件，并挂载至 <code>debian9</code> 目录</p>
+<pre><code class="language-shell">mount -o loop debian-9.13.0-amd64-DVD-1.iso /var/www/html/debian9
+</code></pre>
+<p>3）查看 <code>/var/www/html/debian9</code> 目录，可以看到相关文件</p>
+<p><img src="/static/images/操作系统使用/images/image-20240916180431296.png" alt="" class="post-image"></p>
+<p>4）启动一台 debian9 主机，编辑 <code>/etc/apt/sources.list</code> 文件，注释掉其他源，写入网络源</p>
+<pre><code class="language-shell">#注释掉其他源
+deb [trusted=yes] http://192.168.0.211/debian9/ stretch main contrib
+# [trusted=yes]代表直接信任
+# http://192.168.0.211/debian9/ ：软件仓库URL
+# stretch：系统版本代号
+# main contrib：光盘上软件的组织结构
+</code></pre>
+<p>成功，这样就可以安装软件了，仅限 iso 镜像中自带的软件包</p>
+<p><img src="/static/images/操作系统使用/images/image-20240916182651799.png" alt="" class="post-image"></p>
+<p>5）例如没有 vim，就可以从自己搭建的网络 apt 源进行安装，当然，仅限 iso 镜像中自带的软件包</p>
+<p><img src="/static/images/操作系统使用/images/image-20240916182943230.png" alt="" class="post-image"></p>
+<h2 id="apt-源：本地搭建" tabindex="-1"><a class="header-anchor" href="#apt-源：本地搭建"><span>apt 源：本地搭建</span></a></h2>
+<p>如果只是本地主机使用，没有其他网络主机使用，可以直接将 iso 镜像挂载到本地目录，不使用 http 服务器。</p>
+<p>这里以 Debian11 服务器为例子</p>
+<p>1）创建目录 <code>ubuntu</code>，名字随意</p>
+<pre><code class="language-shell">mkdir /mnt/ubuntu
+</code></pre>
+<p>2）上传 iso 镜像文件，并挂载至 <code>ubuntu</code> 目录</p>
+<pre><code class="language-shell">mount -o loop debian-11.11.0-amd64-DVD-1.iso /mnt/ubuntu/
+</code></pre>
+<p>3）修改本地主机的 <code>/etc/apt/sources.list</code> 文件，注释掉其他源</p>
+<pre><code class="language-shell">deb [trusted=yes] file:///mnt/source1 bullseye contrib main
+# bullseye：Debian的版本号。版本不同版号也不一致，注意修改
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20250514224521965.png" alt="" class="post-image"></p>
+<p>4）运行 <code>apt update</code> 命令</p>
+<p><img src="/static/images/操作系统使用/images/image-20250514224610921.png" alt="" class="post-image"></p>
+<h2 id="服务器重启后挂载失效" tabindex="-1"><a class="header-anchor" href="#服务器重启后挂载失效"><span>服务器重启后挂载失效</span></a></h2>
+<p>因为上面只是临时挂载，重启后就失效了，可以再用 mount 命令挂载以便。如果你熟悉 Linux，可以将其写入配置文件，和挂载硬盘一样。</p>
+<p>图省事的话可以将挂载命令在开机时自动执行，有两种方式实现：</p>
+<p>rc.local：先看看有没有这个配置文件，文件在 <code>/etc/rc.local</code>，debian 默认没有。将 <code>mount -o loop debian-9.13.0-amd64-DVD-1.iso /var/www/html/debian9</code> 写入</p>
+<p>crontab：<code>crontab -e</code> 将 <code>@reboot mount -o loop debian-9.13.0-amd64-DVD-1.iso /var/www/html/debian9</code> 命令写入。</p>
+<h2 id="apt-源的配置文件说明" tabindex="-1"><a class="header-anchor" href="#apt-源的配置文件说明"><span>apt 源的配置文件说明</span></a></h2>
+<p>参考： <a href="https://www.cnblogs.com/beanmoon/p/3387652.html">https://www.cnblogs.com/beanmoon/p/3387652.html</a></p>
+<p>source.list 文件中每一行配置可以分为四个部分：<code>deb http://mirrors.163.com/debian/ stretch main contrib</code></p>
+<ul>
+<li>deb 或者 deb-src：前者代表软件的位置，后者代表软件的源代码的位置</li>
+<li>http：<a href="//mirrors.163.com/debian/">//mirrors.163.com/debian/</a> ：ftp 镜像的 url</li>
+<li>stretch：debian 系统的版本号。stretch-updates 是软件包状态，代表更新</li>
+<li>main contrib：限定词</li>
+</ul>
+<p>其中，前三个部分好理解，都是固定的样式，主要是第四部分的限定词，要理解清楚含义。</p>
+<p>常见的三个限定词有：main、contrib、non-free</p>
+<ul>
+<li><strong>main</strong> ：Debian 里最基本及主要且符合自由软件规范的软件 ( packages )。</li>
+<li><strong>contrib</strong> ：这里头软件虽然可以在 Debian 里头运作，即使本身属于自由软件但多半却是相依于非自由 ( non-free ) 软件。</li>
+<li><strong>non-free</strong> ：不属于自由软件范畴的软件。</li>
+</ul>
+<p>一般软件的镜像源都包含这三个，比如腾讯的 debian10 镜像源配置为：<code>deb https://mirrors.cloud.tencent.com/debian/ buster main contrib non-free</code></p>
+<p>通过浏览器找到地址，打开对应为的地址 <code>/dists/buster/</code> 可以看到 main、contrib、non-free 这三个文件夹</p>
+<p><img src="/static/images/操作系统使用/images/image-20240921093829929.png" alt="" class="post-image"></p>
+<p>其次，我们在自己搭建的镜像源目录里也可以找到对应的目录，这里只有 main、contrib，没有 non-free</p>
+<p><img src="/static/images/操作系统使用/images/image-20240921094058946.png" alt="" class="post-image"></p>
+<p>所以，在使用我们自己搭建的 debian9 镜像源时，配置为：<code>deb [trusted=yes] http://192.168.0.211/debian9/ stretch main contrib</code> 后面不要加 non-free。</p>
+<p>不同的 Linux 系统源配置有些不同，比如 Ubuntu：<code>deb http://mirrors.aliyun.com/ubuntu/ jammy main restricted universe multiverse </code></p>
+<p><img src="/static/images/操作系统使用/images/image-20240921095202321.png" alt="" class="post-image"></p>
+<h2 id="查找软件包是否在-iso-镜像中" tabindex="-1"><a class="header-anchor" href="#查找软件包是否在-iso-镜像中"><span>查找软件包是否在 iso 镜像中</span></a></h2>
+<p>两种方法</p>
+<ul>
+<li>方法一：通过 pool 目录</li>
+</ul>
+<pre><code class="language-shell">find /mnt/ubuntu/pool/ -name &quot;*vim*&quot;
+# /mnt/ubuntu/：镜像挂载目录
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20250515001330128.png" alt="" class="post-image"></p>
+<ul>
+<li>方法二：通过 Packages.gz</li>
+</ul>
+<pre><code class="language-shell">zgrep -i &quot;Package: vim&quot; /mnt/ubuntu/dists/bullseye/*/*/Packages.gz
+# bullseye/*/*/：这里要注意目录有几层，否则会找不到 Packages.gz
+</code></pre>
+<p>目录结构</p>
+<p><img src="/static/images/操作系统使用/images/image-20250515001531036.png" alt="" class="post-image"></p>
+<p>结果</p>
+<p><img src="/static/images/操作系统使用/images/image-20250515001610523.png" alt="" class="post-image"></p>
+<h2 id="使用-rsync-同步镜像源" tabindex="-1"><a class="header-anchor" href="#使用-rsync-同步镜像源"><span>使用 rsync 同步镜像源</span></a></h2>
+<ul>
+<li><strong>rsync</strong> 是一个高效的远程文件同步工具，支持增量同步（仅传输差异部分），常用于镜像大型仓库。</li>
+<li><strong>手动同步</strong>：通过 <code>rsync</code> 命令直接同步远程仓库到本地，但需自行处理元数据更新和仓库维护。</li>
+<li><strong>适用场景</strong>：
+<ul>
+<li>需要灵活控制同步内容（如过滤特定目录或软件包）。</li>
+<li>官方镜像站提供 <code>rsync</code> 访问支持（如 Debian、Ubuntu、CentOS 官方镜像）。</li>
+</ul>
+</li>
+</ul>
+<p>1）准备一个服务器</p>
+<ul>
+<li>安装 rsync</li>
+</ul>
+<pre><code class="language-shell"># Debian/Ubuntu
+sudo apt install rsync
+
+# CentOS/RHEL
+sudo yum install rsync
+</code></pre>
+<ul>
+<li>创建本地仓库目录</li>
+</ul>
+<pre><code class="language-shell"># APT 仓库
+sudo mkdir -p /var/www/repos/apt
+
+# YUM 仓库
+sudo mkdir -p /var/www/repos/yum
+</code></pre>
+<ul>
+<li>启动 http 服务器（如 Nginx）</li>
+</ul>
+<p>将两个本地仓库目录分别设置为设置为 http 网站的根目录</p>
+<p>2）同步仓库</p>
+<ul>
+<li>apt 仓库</li>
+</ul>
+<pre><code class="language-shell">sudo rsync -avzH \
+    --delete \
+    --progress \
+    --exclude=&quot;indices/&quot; \
+    --exclude=&quot;*.diff&quot; \
+    --exclude=&quot;*.gz&quot; \
+    rsync://mirrors.ustc.edu.cn/ubuntu/ /var/www/repos/apt/
+</code></pre>
+<p><strong>参数解析</strong>：</p>
+<ul>
+<li><code>-avzH</code>：归档模式、保留属性、压缩传输、保留硬链接。</li>
+<li><code>--delete</code>：删除本地多余文件（保持与远程严格一致）。</li>
+<li><code>--progress</code>：显示同步进度。</li>
+<li><code>--exclude</code>：排除临时文件或索引（后续需手动生成）。</li>
+</ul>
+<p><strong>注意：这里的镜像源地址必须支持 rsync 访问</strong></p>
+<p>生成 apt 仓库元数据</p>
+<pre><code class="language-shell">cd /var/www/repos/apt
+apt-ftparchive packages . &gt; Packages
+gzip -k Packages
+apt-ftparchive release . &gt; Release
+</code></pre>
+<ul>
+<li>yum 仓库</li>
+</ul>
+<pre><code class="language-shell">sudo rsync -avzH \
+    --delete \
+    --progress \
+    --exclude=&quot;repodata/&quot; \
+    --exclude=&quot;*.tmp&quot; \
+    rsync://mirrors.ustc.edu.cn/centos/8/AppStream/x86_64/os/ /var/www/repos/yum/centos/8/AppStream/x86_64/os/
+</code></pre>
+<p>生成 yum 仓库元数据</p>
+<pre><code class="language-shell"># 安装 createrepo
+sudo yum install createrepo
+
+# 生成元数据
+sudo createrepo /var/www/repos/yum/centos/8/AppStream/x86_64/os/
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#yum-源：网络搭建" class="toc-link">yum 源：网络搭建</a></li><li class="toc-item toc-level-2"><a href="#apt-源：网络搭建" class="toc-link">apt 源：网络搭建</a></li><li class="toc-item toc-level-2"><a href="#apt-源：本地搭建" class="toc-link">apt 源：本地搭建</a></li><li class="toc-item toc-level-2"><a href="#服务器重启后挂载失效" class="toc-link">服务器重启后挂载失效</a></li><li class="toc-item toc-level-2"><a href="#apt-源的配置文件说明" class="toc-link">apt 源的配置文件说明</a></li><li class="toc-item toc-level-2"><a href="#查找软件包是否在-iso-镜像中" class="toc-link">查找软件包是否在 iso 镜像中</a></li><li class="toc-item toc-level-2"><a href="#使用-rsync-同步镜像源" class="toc-link">使用 rsync 同步镜像源</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

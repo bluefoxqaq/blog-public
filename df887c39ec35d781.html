@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Python学习 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Python学习
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年7月23日</span>
+                <span style="margin-left: 15px;">📂 分类: 编程</span>
+            </div>
+
+            <article class="article-content">
+                <pre><code class="language-shell">pip3 install -i https://pypi.tuna.tsinghua.edu.cn/simple mkdocs
+</code></pre>
+<p>控制台输出文字颜色改变</p>
+<pre><code class="language-python"># 36是颜色号，从32-38选个颜色，后面部分是结束的意思，不然后面文字输出的颜色也会改变
+print('\033[36m' + banner + '\033[0m')
+</code></pre>
+<p>格式化输出：<code>%</code>，<code>format()</code>，<code>f</code></p>
+<p>%：使用</p>
+<ul>
+<li>%s 字符串</li>
+<li>%d 整数</li>
+<li>%f 浮点数</li>
+</ul>
+<pre><code class="language-python">name = 'bill'
+age = 30
+salary = 300000.01
+print('my name is %s .'%name) 
+print('my age is %d .'%age)
+print('my salary is %.2f .'%salary) # 浮点数可以设置保留几位小数位
+print('My name is %s , my age is %d , my salary is %.4f .' %(name, age, salary))
+</code></pre>
+<p>format()：使用</p>
+<pre><code class="language-python">name = 'bill'
+age = 30
+salary = 300000.01
+# 一个占位符
+print('my name is {} .'.format(name)) 
+# 多个占位符,可以指定参数位置
+print('My name is {1} , my age is {0} '.format(age, name))
+# 多个占位符,根据变量指定参数位置
+print('My name is {x} , my age is {y} , my salary is {z} .'.format(x = name, y = age, z = salary))
+</code></pre>
+<p>f：使用</p>
+<pre><code class="language-python">name = 'bill'
+age = 30
+salary = 300000.01
+# 一个占位符
+print(f'my name is {name} .') 
+# 多个占位符
+print(f'My name is {name} , my age is {age} .')
+</code></pre>
+<p>string 编码：encode 与 decode</p>
+<p><a href="https://www.cnblogs.com/ugvibib/p/14991986.html">https://www.cnblogs.com/ugvibib/p/14991986.html</a></p>
+<h2 id="文件操作：with-open" tabindex="-1"><a class="header-anchor" href="#文件操作：with-open"><span>文件操作：with open</span></a></h2>
+<p>模式</p>
+<p><img src="/static/images/编程/images/image-20230416233110180.png" alt="" class="post-image"></p>
+<pre><code class="language-python">with open(&quot;./backup/1.txt&quot;,&quot;w&quot;) as f:  
+    f.write(&quot;hello&quot;)
+</code></pre>
+<p>命令行参数</p>
+<p>sys 模块</p>
+<h2 id="虚拟环境：venv" tabindex="-1"><a class="header-anchor" href="#虚拟环境：venv"><span>虚拟环境：venv</span></a></h2>
+<p>使用 powershell 运行以下命令</p>
+<p>先更新一下 pip：<code>python.exe -m pip install --upgrade pip </code></p>
+<pre><code class="language-shell">python -m venv myvenv  # 创建一个名为myvenv的虚拟环境，删除的话直接删除文件夹即可
+
+.\.venv\Scripts\Activate.ps1   # windows启动这个环境，启动后前面有一个标识
+source ./test_env/bin/activate  # linux或Mac
+
+deactivate   # 退出虚拟环境
+</code></pre>
+<p>问题</p>
+<p>激活虚拟环境 powershell 报错：问题的根源在于 win 10 默认的执行策略是<strong>不载入任何配置文件，不运行任何脚本</strong>。</p>
+<p>输入以下命令：<code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></p>
+<p>参考： <a href="https://zhuanlan.zhihu.com/p/484073745">https://zhuanlan.zhihu.com/p/484073745</a></p>
+<h2 id="字符串操作" tabindex="-1"><a class="header-anchor" href="#字符串操作"><span>字符串操作</span></a></h2>
+<h3 id="字符串的转换" tabindex="-1"><a class="header-anchor" href="#字符串的转换"><span>字符串的转换</span></a></h3>
+<p><strong>lower ()</strong>：字符串中所有字母转小写字母，支持英文字母</p>
+<p><strong>upper ()</strong>：字符串中所有字母转大写字母</p>
+<pre><code class="language-python">str1 = &quot;Ahello,AfunD&quot;
+print(str1.lower())
+print(str1.upper())
+======输出============
+ahello,afund
+AHELLO,AFUND
+</code></pre>
+<p><strong>casefold ()</strong>： 方法返回一个字符串，其中所有字符均为小写。多语种</p>
+<p>此方法与 Lower () 方法相似，但是 casefold () 方法更强大，更具攻击性，这意味着它将更多字符转换为小写字母，并且在比较两个用 casefold () 方法转换的字符串时会找到更多匹配项。</p>
+<p><strong>swapcase ()</strong>：大小写互换</p>
+<pre><code class="language-python">str1 = &quot;Ahello,AfunD&quot;
+print(str1.swapcase())  # aHELLO,aFUNd
+</code></pre>
+<p><strong>capitalize ()</strong>：首字母大写</p>
+<pre><code class="language-python">str = &quot;hello,tom.hello&quot;
+print(str.capitalize())
+=====输出===============
+Hello,tom.hello
+</code></pre>
+<p><strong>title ()</strong>：字符串中每个单词首字母大写，其余字母小写（区分单词以<strong>空格</strong>区分）</p>
+<pre><code class="language-python">str = &quot;Hello tom.hello&quot;
+print(str.title())
+=====输出===============
+Hello Tom.Hello
+</code></pre>
+<h3 id="字符串的替换" tabindex="-1"><a class="header-anchor" href="#字符串的替换"><span>字符串的替换</span></a></h3>
+<p><strong>replace (old_str, new_str, num)</strong>：使用新字符串，替换原始字符串中的指定字符串信息</p>
+<p>old_str: 被替换的字符串</p>
+<p>new_str: 新字符串</p>
+<p>num：替换数量</p>
+<pre><code class="language-python">str1 = &quot;Ahello,Anihao&quot;
+print(str1.replace(&quot;A&quot;, &quot;a&quot;))
+print(str1.replace(&quot;A&quot;, &quot;a&quot;, 1))
+=====输出===========================
+ahello,anihao
+ahello,Anihao
+</code></pre>
+<p><strong>expandtabs ()</strong>：使用空格替换原始字符串中的制表位\t</p>
+<pre><code class="language-python"># 暂无
+</code></pre>
+<h3 id="字符串的删除" tabindex="-1"><a class="header-anchor" href="#字符串的删除"><span>字符串的删除</span></a></h3>
+<p><strong>strip (str)</strong>：去掉字符串<strong>左右两侧</strong>在参数字符串中包含的所有字符</p>
+<p><strong>lstrip (str)</strong>：去掉字符串<strong>左侧</strong>在参数字符串中包含的所有字符</p>
+<pre><code class="language-python">str1 = &quot;Ahello,AfunDA&quot;
+print(str1.strip(&quot;A&quot;))
+print(str1.lstrip(&quot;A&quot;))
+=======输出=================
+hello,AfunD
+hello,AfunDA
+</code></pre>
+<p>ljust</p>
+<p>rjust</p>
+<p>center</p>
+<p>zfill</p>
+<h3 id="字符串的判断" tabindex="-1"><a class="header-anchor" href="#字符串的判断"><span>字符串的判断</span></a></h3>
+<p>islower ()：判断是否全为小写</p>
+<p>isupper ()：判断是否全为大写</p>
+<pre><code class="language-python">str1 = &quot;Hello tom.hello&quot;
+str2 = &quot;hello&quot;
+str3 = &quot;HELLO&quot;
+print(str1.islower())
+print(str2.islower())
+print(str3.islower())
+print(str3.isupper())
+=====输出=============
+False
+True
+False
+True
+</code></pre>
+<p><strong>startswith ()</strong>：判断字符串是否以指定字符串开始</p>
+<p><strong>endswith ()</strong>：判断字符串是否以指定字符串结束</p>
+<pre><code class="language-python">str1 = &quot;Hello tom.hello1&quot;
+
+print(str1.startswith(&quot;Hello&quot;))
+print(str1.endswith(&quot;llo1&quot;))
+=====输出========================
+True
+True
+</code></pre>
+<h3 id="字符串的查找" tabindex="-1"><a class="header-anchor" href="#字符串的查找"><span>字符串的查找</span></a></h3>
+<p>注：字符串下标从 0 开始</p>
+<p><strong>find (str, begin, end)</strong>：从<strong>左侧</strong>查找字符串从指定开始位置到指定结束位置间<strong>第一次</strong>出现的索引位置</p>
+<p>str：要查找的字符串</p>
+<p>begin：开始索引，整数，该值要小于 end，否则结果为-1</p>
+<p>end：结束索引，整数，该值要大于 begin，否则结果为-1</p>
+<pre><code class="language-python">str1 = &quot;Hello tom.hello&quot;
+print(str1.find(&quot;t&quot;))  # 输出：6
+print(str1.find(&quot;t&quot;, 6, 7))  # 输出：6
+print(str1.find(&quot;t&quot;, 6, 6))  # 输出：-1
+print(str1.find(&quot;t&quot;, 3, 6))  # 输出：-1
+</code></pre>
+<p><strong>rfind (str, begin, end)</strong>：从右侧查找</p>
+<pre><code class="language-python">str1 = &quot;Hello tom.hello&quot;
+print(str1.find(&quot;o&quot;))
+print(str1.rfind(&quot;o&quot;))
+=====输出================
+4
+14
+</code></pre>
+<p><strong>index (str, begin, end)</strong>：如果包含子字符串，返回开始的索引值，<strong>否则抛出异常</strong>。</p>
+<pre><code class="language-python">str1 = &quot;Hello tom.hello&quot;
+print(str1.index(&quot;tom&quot;))  # 输出：6
+print(str1.index(&quot;tom2&quot;))  # 报异常：ValueError: substring not found
+</code></pre>
+<p><strong>count ()</strong>：计算一个词的出现次数</p>
+<pre><code class="language-python">str = &quot;Hello,tom.hello&quot;  # 注意大小写
+print(str.count(&quot;h&quot;))
+======输出===============
+1
+</code></pre>
+<h3 id="字符串的拼接" tabindex="-1"><a class="header-anchor" href="#字符串的拼接"><span>字符串的拼接</span></a></h3>
+<p>join ()：将原始字符串填充到参数的每个字符之间组成新的字符串返回（<strong>占位连接</strong>）</p>
+<pre><code class="language-python">str2 = &quot;666&quot;
+str3 = &quot;a#a&quot;
+print(str3.join(str2))
+======输出==============
+6a#a6a#a6
+</code></pre>
+<p>+：多个字符串拼接在一起</p>
+<pre><code class="language-python">str2 = &quot;666&quot;
+str3 = &quot;a#a&quot;
+print(str2 + str3)
+=====输出=============
+666a#a
+</code></pre>
+<h3 id="字符串的拆分" tabindex="-1"><a class="header-anchor" href="#字符串的拆分"><span>字符串的拆分</span></a></h3>
+<p><em><strong>split ()</strong></em>：使用参数作为分割线，将原始字符串拆分成若干个字符串，并组织成<strong>列表</strong>返回</p>
+<pre><code class="language-python">str1 = &quot;Hello tom.hello&quot;
+
+print(str1.split(&quot;.&quot;))  # 参数本身不返回，列表中没有它
+print(str1.split(&quot;.&quot;)[0])
+
+print(str1.split(&quot;o&quot;))
+print(str1.split(&quot;o&quot;)[-2])
+======输出==================
+['Hello tom', 'hello']
+Hello tom
+['Hell', ' t', 'm.hell', '']
+m.hell
+</code></pre>
+<p>partition ()：从<strong>左边</strong>开始分割</p>
+<p>rpartition ()：从<strong>右边</strong>开始分割</p>
+<pre><code class="language-python">str1 = &quot;Hello tom.hello&quot;
+
+print(str1.partition(&quot;tom&quot;))
+print(str1.partition(&quot;tom&quot;)[1])
+
+print(str1.rpartition(&quot;tom&quot;))
+print(str1.rpartition(&quot;tom&quot;)[1])
+
+print(&quot;他两有什么不同呢？&quot;)
+print(str1.partition(&quot;j&quot;))
+print(str1.rpartition(&quot;j&quot;))
+=========输出=====================
+('Hello ', 'tom', '.hello')
+tom
+('Hello ', 'tom', '.hello')
+tom
+他两有什么不同呢？
+('Hello tom.hello', '', '')
+('', '', 'Hello tom.hello')
+</code></pre>
+<p>splitlines ()：以换行符作为分割</p>
+<pre><code class="language-python">str1 = &quot;Hello \ntom.he\nllo&quot;
+print(str1)
+print(&quot;以换行符作为分割&quot;)
+print(str1.splitlines())
+=====输出====================
+Hello 
+tom.he
+llo
+以换行符作为分割
+['Hello ', 'tom.he', 'llo']
+</code></pre>
+<h1 id="python-常用库" tabindex="-1"><a class="header-anchor" href="#python-常用库"><span>python 常用库</span></a></h1>
+<h2 id="json-库的使用" tabindex="-1"><a class="header-anchor" href="#json-库的使用"><span>json 库的使用</span></a></h2>
+<p>dumps 是将 dict 转化成 str 格式，loads 是将 str 转化成 dict 格式。</p>
+<p>dump 和 load 也是类似的功能，只是与文件操作结合起来了。</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>json. dumps</td>
+<td>将 Python 对象编码成 JSON 字符串</td>
+</tr>
+<tr>
+<td>json. loads</td>
+<td>将已编码的 JSON 字符串解码为 Python 对象</td>
+</tr>
+<tr>
+<td>json. dump</td>
+<td>将 Python 对象写入 json 文件</td>
+</tr>
+<tr>
+<td>json. load</td>
+<td>从一个文件读取 JSON 类型的数据，然后转换成 Python 对象</td>
+</tr>
+</tbody>
+</table>
+<h3 id="1、dumps-和-loads" tabindex="-1"><a class="header-anchor" href="#1、dumps-和-loads"><span>1、dumps 和 loads</span></a></h3>
+<p>将对象和 json 相互转换</p>
+<p>ensure_ascii=False：保证 dumps/dump 之后的结果里所有的字符都能够被 ascii 表示</p>
+<pre><code class="language-python">import json
+
+data = {'name': '张三', 'age': 25}
+print(type(data))
+
+# 将对象转为json字符串
+json_data = json.dumps(data, ensure_ascii=False)
+print(json_data)
+print(type(json_data))
+
+print(&quot;------------------------&quot;)
+
+# 将json字符串转为对象
+l_data = json.loads(json_data)
+print(l_data)
+print(type(l_data))
+
+=========输出=============
+&lt;class 'dict'&gt;
+{&quot;name&quot;: &quot;张三&quot;, &quot;age&quot;: 25}
+&lt;class 'str'&gt;
+------------------------
+{'name': '张三', 'age': 25}
+&lt;class 'dict'&gt;
+</code></pre>
+<h3 id="2、dump-和-load（文件）" tabindex="-1"><a class="header-anchor" href="#2、dump-和-load（文件）"><span>2、dump 和 load（文件）</span></a></h3>
+<p>dump 和 load，只是与文件操作结合起来了</p>
+<pre><code class="language-python">import json
+
+dictionary = {
+    &quot;id&quot;: &quot;04&quot;,
+    &quot;name&quot;: &quot;sunil&quot;,
+    &quot;clsaaname&quot;: &quot;一班&quot;
+}
+
+with open(&quot;D:/1.txt&quot;, &quot;w&quot;)as f:
+    json.dump(dictionary, f, ensure_ascii=False)
+</code></pre>
+<p>读取 json 文件，转为对象</p>
+<pre><code class="language-python">import json
+
+with open(&quot;D:/1.txt&quot;, &quot;r&quot;) as f:
+    read_data = json.load(f)
+    print(read_data)
+    print(type(read_data))
+====输出==================================
+{'id': '04', 'name': 'sunil', 'clsaaname': '一班'}
+&lt;class 'dict'&gt;
+</code></pre>
+<h2 id="base-64-库的使用" tabindex="-1"><a class="header-anchor" href="#base-64-库的使用"><span>base 64 库的使用</span></a></h2>
+<p>base 64 编码：</p>
+<p>首先将字符串（图片等）转换成<strong>二进制序列</strong>，然后按每 6 个二进制位为一组，分成若干组，如果不足 6 位，则低位补 0。每 6 位组成一个新的字节，高位补 00，构成一个新的二进制序列，最后根据 base 64 索引表中的值找到对应的字符。</p>
+<p>注意：<strong>在 base 64 编码中，中文使用 GBK 编码和 UTF-8 编码得到的结果是不同的</strong></p>
+<p>base 64 模块真正用的上的方法只有 8 个，分别是 encode, decode, encodestring, decodestring, b 64 encode, b 64 decode, urlsafe_b 64 decode, urlsafe_b 64 encode。</p>
+<p><strong>encode, decode</strong>：专门用来编码和解码文件的, 也可以 StringIO 里的数据做编解码；</p>
+<p><strong>encodestring, decodestring</strong>：专门用来编码和解码字符串；</p>
+<p><strong>b 64 encode 和 b 64 decode</strong>：用来编码和解码字符串，并且有一个替换符号字符的功能；</p>
+<p><strong>urlsafe_b 64 encode 和 urlsafe_b 64 decode</strong>：这个就是用来专门对 url 进行 base 64 编解码的。</p>
+<p>对字符串进行编码和解码操作</p>
+<pre><code class="language-python">import base 64
+# 对于中文，不同的编码，结果不同
+stru = &quot;hello 你好&quot;.encode (&quot;utf-8&quot;)
+strg = &quot;hello 你好&quot;.encode (&quot;GBK&quot;)
+
+str 1 = base 64.b 64 encode (stru)
+str 2 = base 64.b 64 encode (strg)
+print (str 1.decode (&quot;utf-8&quot;))
+print (str 2.decode (&quot;GBK&quot;))
+
+print (base 64.b 64 decode (str 1).decode (&quot;UTF-8&quot;))
+print (base 64.b 64 decode (str 2).decode (&quot;gbk&quot;))
+=====输出=============================
+aGVsbG/kvaDlpb 0=
+aGVsbG/E 47 rD
+hello 你好
+hello 你好
+</code></pre>
+<p><em><strong>注意</strong></em>：<strong>编码和解码操作的都是 byte 类型，所以要先对字符串进行编码转换</strong></p>
+<pre><code class="language-python"># 这样是错误的
+str = &quot;hhh 你&quot;
+print (base 64.b 64 encode (str))
+====输出========================
+TypeError: a bytes-like object is required, not 'str'
+</code></pre>
+<h2 id="os-库" tabindex="-1"><a class="header-anchor" href="#os-库"><span>os 库</span></a></h2>
+<h3 id="系统操作接口" tabindex="-1"><a class="header-anchor" href="#系统操作接口"><span>系统操作接口</span></a></h3>
+<p><strong>os. name</strong>：获取当前 Python 运行所在的环境</p>
+<pre><code class="language-python">import os
+print(os.name)
+# 返回：posix（Linux） nt（Windows）
+</code></pre>
+<p><strong>os. system</strong>：获取程序执行命令的返回值。如果执行成功，那么会返回 0，表示命令执行成功。否则，则是执行错误。</p>
+<pre><code class="language-python">import os
+os.system(&quot;apt update&quot;)
+print(res)  # 0
+</code></pre>
+<p><strong>os. popen</strong>：获取程序执行命令的输出结果</p>
+<pre><code class="language-python">import os
+res = os.popen(&quot;apt-get update&quot;)  # 返回一个文件对象
+print(res.read())  # 对文件对象进行读操作
+res.close()  # 文件对象，尽量关闭
+</code></pre>
+<p>非阻塞式，即命令不会从上往下依次等待执行，可能上一个命令没执行完，下一个命令就执行完毕了。那如何让命令执行完后，再执行下一句呢？处理方法是使用 read () 或 readlines () 对命令的执行结果进行读操作。</p>
+<p>os.mkdir：以数字权限模式创建目录（单级目录）。默认的模式为 0777 (八进制)</p>
+<pre><code class="language-python">
+</code></pre>
+<p>os.makedirs：递归创建目录</p>
+<h3 id="path-子模块" tabindex="-1"><a class="header-anchor" href="#path-子模块"><span>path 子模块</span></a></h3>
+<p><strong>os. path. exists ()</strong>：判断路径所指向的位置是否存在。若存在则返回 <code>True</code>，不存在则返回 <code>False</code></p>
+<pre><code class="language-python">print (os.path.exists (&quot;D:/1.txt&quot;))
+=====输出==========================
+True
+</code></pre>
+<p><strong>os. path. isfile () 和 os. path. isdir ()</strong></p>
+<pre><code class="language-python">print (os.path.isfile (&quot;D:/1.txt&quot;))
+=====输出=========================
+True
+</code></pre>
+<h2 id="requests-库" tabindex="-1"><a class="header-anchor" href="#requests-库"><span>requests 库</span></a></h2>
+<h3 id="发起请求" tabindex="-1"><a class="header-anchor" href="#发起请求"><span>发起请求</span></a></h3>
+<pre><code class="language-python">requests.get(url=target_url,headers=headers,params=params)
+requests.post(url=target_url, headers=headers, data=data)  
+</code></pre>
+<p>参数详解</p>
+<p>核心参数</p>
+<ul>
+<li><strong><code>url</code></strong>: 请求的目标 URL（必需）</li>
+<li><strong><code>params</code></strong>: 附加到 URL 的查询参数（字典或字节）</li>
+<li><strong><code>headers</code></strong>: 自定义请求头（字典）</li>
+<li><code>data</code>：<strong>发送请求体（Body）数据</strong>，常用于 <strong>POST、PUT、PATCH</strong> 等需要提交数据的请求。</li>
+</ul>
+<p>其他常用参数</p>
+<ul>
+<li><strong><code>timeout</code></strong>: 超时时间（秒）</li>
+<li><strong><code>proxies</code></strong>: 代理服务器设置（字典）</li>
+<li><strong><code>verify</code></strong>: SSL 证书验证（布尔值或证书路径）</li>
+<li><strong><code>auth</code></strong>: 身份认证（元组）</li>
+<li><strong><code>cookies</code></strong>: 附加 Cookie（字典或 CookieJar）</li>
+<li><strong><code>allow_redirects</code></strong>: 是否允许重定向（布尔值）</li>
+<li><strong><code>stream</code></strong>: 流式传输开关（布尔值）</li>
+</ul>
+<p>示例</p>
+<pre><code class="language-python">import requests
+response = requests.get(
+    &quot;https://api.example.com/data&quot;,
+    params={&quot;page&quot;: 2},
+    headers={&quot;User-Agent&quot;: &quot;MyApp&quot;},
+    timeout=5
+)
+</code></pre>
+<p>data 和 params 区别</p>
+<pre><code>1.用途不同
+- params → 构造URL的查询参数（?key=value形式）
+- data → 发送HTTP请求体（Body）中的数据
+
+2.适用方法
+- params → 主要用于GET请求
+- data → 主要用于POST/PUT/PATCH请求
+
+3.数据位置
+- params → 附加在URL末尾（明文可见）
+- data → 隐藏在请求体中（HTTPS下加密）
+
+4.编码方式
+- params → 自动进行URL编码（如空格 → %20）
+- data → 默认按表单格式编码（x-www-form-urlencoded）
+
+5.敏感数据处理
+- params → 不适合传递密码等敏感信息（暴露在URL）
+- data → 更安全（配合HTTPS使用）
+
+6.混合使用场景
+- 可同时用于同一请求（如POST请求）：
+requests.post(url,params={&quot;page&quot;:1},data={&quot;user&quot;:&quot;admin&quot;})
+
+7.常见误区
+- GET + data → 服务器可能忽略 Body 数据
+- JSON 数据 → 应使用 json 参数而非 data
+</code></pre>
+<h3 id="结果处理" tabindex="-1"><a class="header-anchor" href="#结果处理"><span>结果处理</span></a></h3>
+<p>resp. text 返回的是 Unicode 型的数据。</p>
+<p>resp. content 返回的是 bytes 型也就是二进制的数据。</p>
+<h3 id="代理设置" tabindex="-1"><a class="header-anchor" href="#代理设置"><span>代理设置</span></a></h3>
+<p>1）使用 proxies 参数设置全局代理</p>
+<pre><code class="language-python">import requests  
+  
+url = &quot;http://192.168.31.211&quot;  
+params = {&quot;username&quot;: &quot;root&quot;, &quot;password&quot;: &quot;passwd&quot;}  
+proxies = {  
+    &quot;http&quot;: &quot;http://127.0.0.1:8080&quot;,
+    &quot;https&quot;: &quot;http://127.0.0.1:8080&quot; 
+}  
+  
+r1 = requests.get(url=url, params=params,proxies=proxies)  
+print(r1.url)
+
+###### 输 出 ################
+http://192.168.31.211/?username=root&amp;password=passwd
+</code></pre>
+<p>burpsuite 设置好后可以抓到包</p>
+<p><img src="/static/images/编程/images/image-20240420152815355.png" alt="" class="post-image"></p>
+<p>post 请求代理</p>
+<pre><code class="language-python">import requests  
+  
+url = &quot;http://192.168.31.211&quot;  
+data1 = &quot;username=root&amp;password=passwd&quot;   
+proxies = {  
+    &quot;http&quot;: &quot;http://127.0.0.1:8081&quot;  
+}
+
+r2 = requests.post(url=url, data=data1,proxies=proxies)  
+print(r2.url)
+
+###### 输出 #######
+http://192.168.31.211/
+</code></pre>
+<p>burp 抓到的数据包</p>
+<p><img src="/static/images/编程/images/image-20240420153140678.png" alt="" class="post-image"></p>
+<p>2）使用 session 对象设置会话级别的代理</p>
+<h2 id="argparse-库" tabindex="-1"><a class="header-anchor" href="#argparse-库"><span>argparse 库</span></a></h2>
+<p>位置参数和可选参数：在命令行中传入参数时候，传入的参数的先后顺序不同，运行结果往往会不同，这是因为采用了位置参数；为了在命令行中避免上述位置参数的 bug（容易忘了顺序），可以使用可选参数，这个有点像关键词传参，但是需要在关键词前面加 <code>--</code></p>
+<p>长选项字符串和短选项字符串</p>
+<pre><code>在使用 argparse 模块处理命令行参数时，“-” 和 “--” 是用来表示不同类型的参数的前缀。
+
+“-”（单破折号）通常用于表示单字符的命令行选项，也称为短选项。短选项通常用于表示简单的开关或标志。例如，“-v” 可以表示启用详细输出。
+“--”（双破折号）通常用于表示完整的命令行选项，也称为长选项。长选项通常用于提供更具描述性的选项名称和更丰富的配置选项。例如，“--verbose” 可以表示启用详细输出。
+
+使用短选项时，可以将多个短选项连接在一起。例如，“-abc” 可以表示启用选项 a、b 和 c。
+使用长选项时，通常使用等号（=）将选项与其值分隔开。例如，“--output=file.txt” 可以表示将输出写入 file.txt 文件。
+
+总结起来：
+短选项（单破折号）通常是单字符的，用于简单的开关或标志。
+长选项（双破折号）通常是完整的单词，用于提供更具描述性的选项名称和更丰富的配置选项。
+在使用 argparse 模块时，可以根据需要选择适合的选项风格来解析和处理命令行参数。
+
+这里有一个约定俗成的惯例：单个字母只是用一个-，多个字母使用--。python也支持一个-后面跟多个字母，不过看起来有关怪异。
+</code></pre>
+<pre><code>（1）import argparse 首先导入模块
+（2）parser = argparse.ArgumentParser（） 创建一个解析对象
+（3）parser.add_argument() 向该对象中添加你要关注的命令行参数和选项
+（4）parser.parse_args() 进行解析
+</code></pre>
+<pre><code class="language-python"># 创建一个解析对象
+parser = argparse.ArgumentParser(usage=&quot;这是usage&quot;,description=&quot;这是一个测试用例&quot;)
+# usage：描述程序用法的字符串（默认值：从添加到解析器的参数生成）
+# description：简要描述这个程序做什么以及怎么做。要在参数帮助信息之前显示的文本（默认：无文本）
+# 其它参数：https://docs.python.org/zh-cn/3/library/argparse.html#argparse.ArgumentParser
+</code></pre>
+<p><img src="/static/images/编程/images/image-20240419234411598.png" alt="" class="post-image"></p>
+<p>修改后的 usage 参数</p>
+<p><img src="/static/images/编程/images/image-20240419234609126.png" alt="" class="post-image"></p>
+<pre><code class="language-python">parser.add_argument('--host', dest='', default='localhost',required=True,help='目标ip地址，默认为localhost')
+# 参数选项
+# dest：自定义属性名称，需要用到这个来获取参数的值，以便进行下一步处理
+# default：参数的默认值
+# help：显示帮助信息
+# type：命令行参数应当被转换成的类型。
+# metavar：-h时显示在参数旁边，就是使用的参数值示例，默认使用dest的值。位置参数，直接使用dest值，可选参数，使用dest值的大写
+
+# required：参数必选，没有运行报错提示。required=True
+# action：令行参数应当如何处理
+# 详细说明参考：https://docs.python.org/zh-cn/3/library/argparse.html#the-add-argument-method
+</code></pre>
+<p>例如：</p>
+<pre><code class="language-python">parser.add_argument('-l', '--len', type=str, default='77')  
+parser.add_argument('-u', metavar='username', default='name')  
+parser.add_argument('-p', metavar='password', default='passwd')  
+parser.add_argument('--host1', dest='host11111', default='localhost',help='目标ip地址，默认为localhost')  
+parser.add_argument('--host2', dest='host2',metavar='metavar_host',  default='localhost')
+args = parser.parse_args()
+# 获取参数值，是根据dest参数的值获取，dest的值默认：有长参数的话去掉 -- 的小写；没有长参数，用短参数去掉 - 的小写
+# metavar默认使用dest的值
+print(args.u)    # 短参数，dest值为 u
+print(args.p)  
+print(args.host11111)    # 指定dest值
+print(args.len)   # 有长参数，dest值为len
+
+##########运行并输出##########
+ &gt;% python3 test.py -l 55
+name
+passwd
+localhost
+55
+</code></pre>
+<p>例子演示</p>
+<pre><code class="language-python">import argparse  
+# 创建一个解析对象  
+parser = argparse.ArgumentParser(description=&quot;这是一个测试用例&quot;,usage=&quot;这是usage&quot;)  
+# 向该对象中添加你要关注的命令行参数和选项  
+parser.add_argument('-l', '--len', type=str, default='77')  
+parser.add_argument('-u', metavar='username', default='name')  
+parser.add_argument('-p', metavar='password', default='passwd')  
+parser.add_argument('--host1', dest='host11111', default='localhost',help='目标ip地址，默认为localhost')  
+parser.add_argument('--host2', dest='host2',metavar='metavar_host',  default='localhost')  
+# 进行解析  
+args = parser.parse_args()  
+# 获取参数的值  
+print(args.u)  
+print(args.p)  
+print(args.host11111)  
+print(args.len)
+</code></pre>
+<p>输出帮助信息</p>
+<p><img src="/static/images/编程/images/image-20240420012421328.png" alt="" class="post-image"></p>
+<h2 id="web" tabindex="-1"><a class="header-anchor" href="#web"><span>web</span></a></h2>
+<p>web. py 是一个 python 的 Web 框架，既简单又强大</p>
+<p><a href="https://github.com/webpy/webpy">https://github.com/webpy/webpy</a></p>
+<p>安装命令</p>
+<pre><code class="language-shell">pip install web.py==0.62
+</code></pre>
+<h2 id="telnetlib" tabindex="-1"><a class="header-anchor" href="#telnetlib"><span>telnetlib</span></a></h2>
+<p>telnetlib 模块提供一个实现Telnet协议的类 Telnet。<a href="https://docs.python.org/zh-cn/3/library/telnetlib.html">官方文档</a></p>
+<p>建立连接有两种方式：</p>
+<ul>
+<li>实例化函数的时候，将可选参数 host 和 port 传递给构造函数，在这种情况下，到服务器的连接将在构造函数返回前建立。</li>
+<li>使用telnetlib.Telnet类的open函数建立连接。</li>
+</ul>
+<pre><code class="language-python">import telnetlib
+
+HOST = &quot;10.102.1.12&quot;
+#方式1
+tn = telnetlib.Telnet(HOST, port=21, timeout=10)  # 实际上也是在初始化时，调用了open方法
+
+#方式2
+tn = telnetlib.Telnet()
+tn.open(HOST, port=21)
+</code></pre>
+<h2 id="smtplib-：邮件发送" tabindex="-1"><a class="header-anchor" href="#smtplib-：邮件发送"><span>smtplib ：邮件发送</span></a></h2>
+<p>参考： <a href="https://www.cnblogs.com/testlearn/p/14548396.html">https://www.cnblogs.com/testlearn/p/14548396.html</a></p>
+<p>方法</p>
+<p><code>smtplib.SMTP_SSL(host, port,...)</code>：创建 SMTP 对象。</p>
+<p>所有的参数都是可选的。创建 SMTP 对象的时候提供了（host, port）这两个参数，在初始化的时候会自动调用 connect 方法去连接服务器 smtplib 模块还提供了 SMTP_SSL 类和 LMTP 类，对它们的操作与 SMTP 基本一致</p>
+<p><code>SMTP.connect([host[, port]])</code>：连接到指定的 smtp 服务器。参数分别表示 smpt 主机和端口。</p>
+<p><code>SMTP.login(user, password)</code>：登陆到 smtp 服务器。现在几乎所有的 smtp 服务器，都必须在验证用户信息合法之后才允许发送邮件。</p>
+<p><code>SMTP.sendmail(from_addr, to_addrs, msg[, mail_options, rcpt_options])</code> ：发送邮件。这里要注意一下第三个参数，msg 是字符串，表示邮件。我们知道邮件一般由标题，发信人，收件人，邮件内容，附件等构成，发送邮件的时候，要注意 msg 的格式。这个格式就是 smtp 协议中定义的格式。（sendmail 函数，需要结合 email 模块的内容，一起使用）</p>
+<p><code>SMTP.quit()</code>：断开与 smtp 服务器的连接</p>
+<p>例子：使用第三方邮箱（QQ 邮箱）发送邮件。</p>
+<pre><code class="language-python">import smtplib  
+# 1.连接邮件服务器  
+server = smtplib.SMTP_SSL(&quot;smtp.qq.com&quot;, 465)  
+# 2.登录服务  
+server.login(&quot;admin@qq.com&quot;, &quot;xxxxxxxxxx&quot;)  # 括号中对应的是发件人邮箱账号、邮箱密码(一般是授权码) 
+# 3.构造邮件内容  
+mailbox_container = MIMEText('Hello Python!', &quot;plain&quot;, &quot;utf-8&quot;)  # 创建文本类型容器  
+mailbox_container[&quot;From&quot;] = &quot;admin &lt;admin@qq.com&gt;&quot;    # 发件人的描述，QQ邮箱必须有
+mailbox_container[&quot;subject&quot;] = Header(&quot;我是主题信息&quot;,&quot;utf-8&quot;)    # 邮件主题
+# 4.发送邮件，可以发送多个联系人
+server.sendmail(&quot;admin@qq.com&quot;, [&quot;send666@qq.com&quot;], mailbox_container.as_string())  
+# 5.关闭连接  
+server.quit()
+</code></pre>
+<p>问题</p>
+<pre><code class="language-text">问题：QQ邮箱使用SMTPLIB 报错550，‘The “From” header is missing or invalid.原因以及解决办法
+mailbox_container[&quot;From&quot;] 必须有这个，使用QQ邮箱的时候，请务必按照 昵称+空格+&lt;邮箱地址&gt;形式：nickname &lt;prefix@domain&gt;声明 From Header。否则即使删除 utf-8，其报错依旧
+其次，删除 From Header 中的 utf-8 字符串，或者不声明`From Header`为utf-8格式即可。
+参考：https://blog.csdn.net/qq_41158337/article/details/130193810
+</code></pre>
+<h2 id="email" tabindex="-1"><a class="header-anchor" href="#email"><span>email</span></a></h2>
+<p>一封 Email 邮件，不仅仅是有一些字符串组成的内容，它是一个结构，有收件人，发件人，抄送名单，邮件主题等等。而组织 Email 邮件内容结构的任务，不属于 smtplib 模块范围，我们需要用到 email 模块（标准库中的模块）提供的一些工具。</p>
+<pre><code class="language-python">from email.header import Header # 用来对Email标题进行编码 
+from email.mime.text import MIMEText # 负责构造文本 
+from email.mime.image import MIMEImage # 负责构造图片 
+from email.mine.multiprt import MIMEMultipart # 负责将多个对象集合起来 
+from email.mime.base import MIMEBase # 添加附件的时候用到 
+from email.utils import parseaddr, formataddr
+</code></pre>
+<p>参考： <a href="https://cloud.tencent.com/developer/article/1853286">https://cloud.tencent.com/developer/article/1853286</a></p>
+<p>1）发送文本</p>
+<p>MIMEText(text, subtype, charset)</p>
+<ul>
+<li>text：邮件正文内容，可以是纯文本或 HTML 格式</li>
+<li>subtype：邮件正文内容的类型，可以是&quot;plain&quot;（纯文本）、“html”（HTML 格式）</li>
+<li>charset：邮件正文内容的编码方式，常用的有&quot;utf-8&quot;、&quot;gbk&quot;等</li>
+</ul>
+<p>例子：</p>
+<pre><code class="language-python">from email.mime.text import MIMEText
+
+# ----------方法1
+msg = MIMEText('测试邮件。收到请不用回复', 'plain', 'utf-8')
+
+# -----------方法2
+content = '''
+ &lt;p&gt;我的地址：&lt;/p&gt;
+ &lt;p&gt;&lt;a href='http://hldaig.xyz/'&gt;点击进入我的&lt;/a&gt;&lt;/p&gt;
+ &lt;p&gt;我的公众号二维码：&lt;/p&gt;
+ &lt;p&gt;&lt;img src=&quot;cid:image&quot;&gt;&lt;/p&gt;
+ '''
+html = MIMEText(content, 'html', 'utf-8')
+</code></pre>
+<p>2）其它类型： <a href="https://blog.csdn.net/qq_53937294/article/details/133177305">https://blog.csdn.net/qq_53937294/article/details/133177305</a></p>
+<h2 id="paramiko" tabindex="-1"><a class="header-anchor" href="#paramiko"><span>paramiko</span></a></h2>
+<p>参考： <a href="https://www.cnblogs.com/wongbingming/articles/12384764.html">https://www.cnblogs.com/wongbingming/articles/12384764.html</a></p>
+<p>用来进行 ssh 远程登录的模块。有两种登录方式：sshclient 和 transport 方式。</p>
+<p>sshclient 是传统的连接服务器、执行命令、关闭的一个操作，多个操作需要连接多次，无法复用连接。有时候需要登录上服务器执行多个操作，比如执行命令、上传/下载文件，那就可以使用 transport 的方法。（推荐使用 transport）</p>
+<p>使用 transport 方式登录</p>
+<pre><code class="language-python">import paramiko  
+import time  
+# 1.建立连接  
+trans = paramiko.Transport((&quot;192.168.195.233&quot;, 22))  
+trans.connect(username=&quot;root&quot;, password=&quot;root123&quot;)  
+# 2.将sshclient的对象的transport指定为以上的trans  
+ssh = paramiko.SSHClient()  
+ssh._transport = trans  
+# 3.允许连接不在know_hosts文件中的主机  
+ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())  
+# 4.执行多条命令，返回结果  
+ssh_stdin, ssh_stdout, ssh_stderr = ssh.exec_command(&quot;pwd;ls -la;ps -aux&quot;,get_pty=True)  
+time.sleep(2)  
+print(ssh_stdout.read().decode())  
+# 5.关闭连接  
+trans.close()
+</code></pre>
+<p>exec_command()方法详解</p>
+<ul>
+<li>调用 exec_command 时，Paramiko 会在服务器上打开一个新的通道（Channel），并执行提供的命令。该方法返回三个文件类对象，分别对应于<strong>命令的标准输入</strong>、<strong>标准输出</strong>和<strong>标准错误流</strong>。这些对象可以用来读取命令的输出或向命令发送输入。</li>
+<li>exec_command 方法不支持交互式命令或需要持续环境的命令。每次调用 exec_command 都会在一个新的环境中执行命令，之前的状态不会保留。</li>
+<li>如果需要执行需要交互或持续环境的命令，可以使用 invoke_shell 方法，它提供了一个类似于终端的接口。</li>
+</ul>
+<p>注意：执行多条命令时，需要添加 <code>get_pty=True</code> 参数（get_pty（bool 类型）：实际在远程执行 sudo 命令时，一般主机都会需要通过 tty 才能执行，通过把 get_pty 值设置为 True，可以模拟 tty）</p>
+<p>报错</p>
+<p>1）<code>AttributeError: 'NoneType' object has no attribute 'time'</code></p>
+<p>模块有 bug 导致</p>
+<p>解决方法：执行命令后运行 <code>time.sleep(2)</code> 或者关闭<code>ssh_stdin.close()</code></p>
+<p>参考： <a href="https://stackoverflow.com/questions/60037299/attributeerror-nonetype-object-has-no-attribute-time-paramiko">https://stackoverflow.com/questions/60037299/attributeerror-nonetype-object-has-no-attribute-time-paramiko</a></p>
+<h2 id="pip-命令" tabindex="-1"><a class="header-anchor" href="#pip-命令"><span>pip 命令</span></a></h2>
+<p>python2 是使用 pip，python3 是使用 pip3。如果只安装了 python3，那么 pip 和 pip3 都行，如果同时有 python2 和 python3，那么使用 pip 则是用的 python2。</p>
+<p>1、pip 换源</p>
+<p>临时换源</p>
+<pre><code class="language-shell">#清华源
+pip install markdown -i https://pypi.tuna.tsinghua.edu.cn/simple
+# 阿里源
+pip install markdown -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com
+# 腾讯源
+pip install markdown -i http://mirrors.cloud.tencent.com/pypi/simple
+# 豆瓣源
+pip install markdown -i http://pypi.douban.com/simple/
+</code></pre>
+<p>永久换源</p>
+<p>找到 <code>~/.pip/pip.conf</code>，在文件中添加或修改（没有就创建一个）</p>
+<pre><code class="language-text">[global]
+index-url = http://mirrors.aliyun.com/pypi/simple/
+
+[install]
+trusted-host=mirrors.aliyun.com
+</code></pre>
+<p>2、pip 常用命令</p>
+<pre><code class="language-shell"># debian 安装pip
+apt install python3-pip  # 安装Python3的pip
+apt install python-pip   # 安装Python2的pip
+# centos 安装pip
+yum install python-pip    # for Python2
+yum install python3-pip   # for Python3
+
+# pip常用命令（python3环境）
+pip3 -version  # 查看 pip 版本
+pip list       # 列出已安装的包
+pip3 install SomePackage          # 安装包的最新版本
+pip3 install SomePackage==1.0.4   # 指定版本  
+pip3 install SomePackage&gt;=1.0.4   # 最小版本
+pip3 install SomePackage&gt;=1.0,&lt;=1.5  
+pip3 search SomePackage   # 搜索安装包，这样搜索报错，下方有解决方法
+pip3 show SomePackage     # 显示已安装包信息
+pip3 show -f SomePackage  # 显示已安装包的详细信息
+pip3 uninstall SomePackage  # 卸载包
+# 查看历史版本。报错，新版本才有这个命令。或直接到 https://pypi.org/ 搜包名查找
+pip3 index versions SomePackage
+
+# 更新已安装的包
+pip list --outdated  # 查看所有可更新的模块
+pip install --upgrade SomePackage  # 更新某一个包
+
+# 升级pip.非必要勿升级
+python3 -m pip install --upgrade pip
+</code></pre>
+<p>3、使用问题</p>
+<p>1）搜索报错</p>
+<pre><code class="language-text">ERROR: XMLRPC request failed [code: -32500]
+RuntimeError: PyPI no longer supports 'pip search' (or XML-RPC search). Please use https://pypi.org/search (via a browser) instead. See https://warehouse.pypa.io/api-reference/xml-rpc.html#deprecated-methods for more information
+</code></pre>
+<p>因为 pip search 服务的请求量激增，而开发新的搜索方式需要投入大量的人力物力，所以官方永久<strong>禁用 XMLRPC 搜索功能</strong></p>
+<p>解决方式</p>
+<p>用 pip-search 代替，安装： <code>pip3 install pip-search</code></p>
+<p>例如：pip_search paramiko</p>
+<p><img src="/static/images/编程/images/image-20241010172705606.png" alt="" class="post-image"></p>
+<h2 id="time-模块" tabindex="-1"><a class="header-anchor" href="#time-模块"><span>time 模块</span></a></h2>
+<pre><code class="language-python"># 获取当前时间戳，浮点数  
+print(time.time())  # 1728729714.0869093
+  
+# 推迟调用线程的运行，单位：秒。可以是小数
+time.sleep(2)  
+  
+# 格式化时间戳为本地的时间  
+print(time.localtime())  # time.struct_time(tm_year=2024, tm_mon=10, tm_mday=12, tm_hour=18, tm_min=41, tm_sec=56, tm_wday=5, tm_yday=286, tm_isdst=0)
+  
+# 格式化时间,若未输入参数，默认当前时间  
+print(time.asctime())  # Sat Oct 12 18:41:56 2024
+  
+# 格式化时间，返回以可读字符串表示的当地时间，格式由参数 format 决定，默认当前时间戳
+print(time.strftime('%Y-%m-%d_%H:%M:%S',time.localtime()))  # 2024-10-12_18:41:56
+
+# 指定时间戳，进行格式化
+t = 1728729714.0869093
+print(time.strftime('%Y-%m-%d_%H:%M:%S',time.localtime(t)))  # 2024-10-12_18:41:54
+</code></pre>
+<h2 id="pyinstaller：打包" tabindex="-1"><a class="header-anchor" href="#pyinstaller：打包"><span>pyinstaller：打包</span></a></h2>
+<p>打包时建议新建一个虚拟环境，安装好必要的依赖后，再打包，防止打包后的文件过大</p>
+<p>安装：<code>pip install pyinstaller</code></p>
+<p>常用参数</p>
+<ul>
+<li>-F：生成一个可执行文件</li>
+<li>-i：该参数后跟可执行文件的icon图标路径</li>
+<li>-w：运行exe时，不显示命令行窗口（仅对Windows有效）</li>
+</ul>
+<pre><code class="language-shell"># 打包单个文件
+pyinstaller your_script.py
+ 
+# 打包多个py文件
+pyinstaller [主文件] -p [其他文件1] -p [其他文件2]
+ 
+# 打包时去除cmd框
+pyinstaller -F -w XXX.py
+ 
+# 打包加入exe图标   picturename.ico是图片
+pyinstaller -F -i picturename.ico -w XXX.py
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#文件操作：with-open" class="toc-link">文件操作：with open</a></li><li class="toc-item toc-level-2"><a href="#虚拟环境：venv" class="toc-link">虚拟环境：venv</a></li><li class="toc-item toc-level-2"><a href="#字符串操作" class="toc-link">字符串操作</a></li><ul><li class="toc-item toc-level-3"><a href="#字符串的转换" class="toc-link">字符串的转换</a></li><li class="toc-item toc-level-3"><a href="#字符串的替换" class="toc-link">字符串的替换</a></li><li class="toc-item toc-level-3"><a href="#字符串的删除" class="toc-link">字符串的删除</a></li><li class="toc-item toc-level-3"><a href="#字符串的判断" class="toc-link">字符串的判断</a></li><li class="toc-item toc-level-3"><a href="#字符串的查找" class="toc-link">字符串的查找</a></li><li class="toc-item toc-level-3"><a href="#字符串的拼接" class="toc-link">字符串的拼接</a></li><li class="toc-item toc-level-3"><a href="#字符串的拆分" class="toc-link">字符串的拆分</a></li></ul><li class="toc-item toc-level-2"><a href="#json-库的使用" class="toc-link">json 库的使用</a></li><ul><li class="toc-item toc-level-3"><a href="#1、dumps-和-loads" class="toc-link">1、dumps 和 loads</a></li><li class="toc-item toc-level-3"><a href="#2、dump-和-load（文件）" class="toc-link">2、dump 和 load（文件）</a></li></ul><li class="toc-item toc-level-2"><a href="#base-64-库的使用" class="toc-link">base 64 库的使用</a></li><li class="toc-item toc-level-2"><a href="#os-库" class="toc-link">os 库</a></li><ul><li class="toc-item toc-level-3"><a href="#系统操作接口" class="toc-link">系统操作接口</a></li><li class="toc-item toc-level-3"><a href="#path-子模块" class="toc-link">path 子模块</a></li></ul><li class="toc-item toc-level-2"><a href="#requests-库" class="toc-link">requests 库</a></li><ul><li class="toc-item toc-level-3"><a href="#发起请求" class="toc-link">发起请求</a></li><li class="toc-item toc-level-3"><a href="#结果处理" class="toc-link">结果处理</a></li><li class="toc-item toc-level-3"><a href="#代理设置" class="toc-link">代理设置</a></li></ul><li class="toc-item toc-level-2"><a href="#argparse-库" class="toc-link">argparse 库</a></li><li class="toc-item toc-level-2"><a href="#web" class="toc-link">web</a></li><li class="toc-item toc-level-2"><a href="#telnetlib" class="toc-link">telnetlib</a></li><li class="toc-item toc-level-2"><a href="#smtplib-：邮件发送" class="toc-link">smtplib ：邮件发送</a></li><li class="toc-item toc-level-2"><a href="#email" class="toc-link">email</a></li><li class="toc-item toc-level-2"><a href="#paramiko" class="toc-link">paramiko</a></li><li class="toc-item toc-level-2"><a href="#pip-命令" class="toc-link">pip 命令</a></li><li class="toc-item toc-level-2"><a href="#time-模块" class="toc-link">time 模块</a></li><li class="toc-item toc-level-2"><a href="#pyinstaller：打包" class="toc-link">pyinstaller：打包</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

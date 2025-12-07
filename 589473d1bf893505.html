@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        tomcat学习 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                tomcat学习
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2024年4月16日</span>
+                <span style="margin-left: 15px;">📂 分类: 编程</span>
+            </div>
+
+            <article class="article-content">
+                <h1 id="tomcat-分析" tabindex="-1"><a class="header-anchor" href="#tomcat-分析"><span>tomcat 分析</span></a></h1>
+<p>参考： <a href="https://u19900101.github.io/2021-09-07-tomcat/">https://u19900101.github.io/2021-09-07-tomcat/</a></p>
+<h2 id="整体架构" tabindex="-1"><a class="header-anchor" href="#整体架构"><span>整体架构</span></a></h2>
+<p>Tomcat 的两个<strong>核心功能</strong>：</p>
+<p>1） 处理 Socket 连接，负责网络字节流与 Request 和 Response 对象的转化。</p>
+<p>2） 加载和管理 Servlet，以及具体处理 Request 请求。</p>
+<p>因此 Tomcat 设计了两个核心组件<em><strong>连接器</strong></em>（Connector）和<em><strong>容器</strong></em>（Container）来分别做这两件事情。连接器负责对外交流，容器负责内部处理。</p>
+<p><img src="/static/images/编程/images/image-20230509121834694.png" alt="" class="post-image"></p>
+<p>Tomcat 为了实现支持多种 I/O 模型和应用层协议，<strong>一个容器可能对接多个连接器</strong>，就好比一个房间有多个门。<strong>但是单独的连接器或者容器都不能对外提供服务，需要把它们组装起来才能工作，组装后这个整体叫作 Service 组件</strong>。这里请你注意，Service 本身没有做什么重要的事情，只是在连接器和容器外面多包了一层，把它们组装在一起。<strong>Tomcat 内可能有多个 Service</strong>，这样的设计也是出于灵活性的考虑。通过在 Tomcat 中配置多个 Service，可以实现通过不同的端口号来访问同一台机器上部署的不同应用。</p>
+<h2 id="连接器和容器" tabindex="-1"><a class="header-anchor" href="#连接器和容器"><span>连接器和容器</span></a></h2>
+<p><img src="/static/images/编程/images/image-20230509122135646.png" alt="" class="post-image"></p>
+<h3 id="连接器" tabindex="-1"><a class="header-anchor" href="#连接器"><span>连接器</span></a></h3>
+<p><strong>EndPoint</strong></p>
+<p>1） EndPoint ： Coyote 通信端点，即通信监听的接口，是具体 Socket 接收和发送处理器，是对传输层的抽象，因此 EndPoint 用来实现 TCP/IP 协议的。</p>
+<p>2） Tomcat 并没有 EndPoint 接口，而是提供了一个抽象类 AbstractEndpoint ，里面定义了两个内部类：Acceptor 和 SocketProcessor。Acceptor 用于监听 Socket 连接请求。 SocketProcessor 用于处理接收到的 Socket 请求，它实现 Runnable 接口，在 Run 方法里调用协议处理组件 Processor 进行处理。为了提高处理能力，SocketProcessor 被提交到线程池来执行。而这个线程池叫作执行器（Executor)，我在后面的专栏会详细介绍 Tomcat 如何扩展原生的 Java 线程池。</p>
+<p>​ <strong>Processor</strong>： Coyote 协议处理接口，如果说 EndPoint 是用来实现 TCP/IP 协议的，那么 Processor 用来实现 HTTP 协议，Processor 接收来自 EndPoint 的 Socket，读取字节流解析成 Tomcat Request 和 Response 对象，并通过 Adapter 将其提交到容器处理， Processor 是对应用层协议的抽象。</p>
+<p>​ <strong>ProtocolHandler</strong>： Coyote 协议接口，通过 Endpoint 和 Processor ，实现针对具体协议的处理能力。Tomcat 按照协议和 I/O 提供了 6 个实现类 ： AjpNioProtocol ， AjpAprProtocol， AjpNio 2 Protocol ， Http 11 NioProtocol ，Http 11 Nio 2 Protocol ， Http 11 AprProtocol。我们在配置 tomcat/conf/server. xml 时，至少要指定具体的 ProtocolHandler , 当然也可以指定协议名称，如 ： HTTP/1.1 ，如果安装了 APR，那么将使用 Http 11 AprProtocol ，否则使用 Http 11 NioProtocol 。</p>
+<p><strong>Adapter</strong>：由于协议不同，客户端发过来的请求信息也不尽相同，Tomcat 定义了自己的 Request 类来“存放”这些请求信息。<strong>ProtocolHandler</strong>接口负责解析请求并生成 Tomcat Request 类。但是这个 Request 对象<strong>不是标准的 ServletRequest</strong>，也就意味着，不能用 Tomcat Request 作为参数来调用容器。Tomcat 设计者的解决方案是引入CoyoteAdapter，这是适配器模式的经典运用，连接器调用 CoyoteAdapter 的 Sevice 方法，传入的是 Tomcat Request 对象，CoyoteAdapter 负责将 Tomcat Request 转成 ServletRequest，再调用容器的 Service 方法。</p>
+<h3 id="容器" tabindex="-1"><a class="header-anchor" href="#容器"><span>容器</span></a></h3>
+<p><strong>Engine</strong>：表示整个 Catalina 的 Servlet 引擎，用来管理多个虚拟站点，一个 Service 最多只能有一个 Engine，但是一个引擎可包含多个 Host</p>
+<p><strong>Host</strong>：代表一个虚拟主机，或者说一个站点，可以给 Tomcat 配置多个虚拟主机地址，而一个虚拟主机下可包含多个 Context</p>
+<p><strong>Context</strong>：表示一个 Web 应用程序，一个 Web 应用可包含多个 Wrapper</p>
+<p><strong>Wrapper</strong>：表示一个 Servlet，Wrapper 作为容器中的最底层，不能包含子容器</p>
+<h1 id="tomcat-的一些问题" tabindex="-1"><a class="header-anchor" href="#tomcat-的一些问题"><span>tomcat 的一些问题</span></a></h1>
+<h2 id="关于tomcat中的三个context的理解" tabindex="-1"><a class="header-anchor" href="#关于tomcat中的三个context的理解"><span>关于Tomcat中的三个Context的理解</span></a></h2>
+<p>参考： <a href="https://yzddmr6.com/posts/tomcat-context/">https://yzddmr6.com/posts/tomcat-context/</a></p>
+<h1 id="idea-部署并运行-tomcat-源码" tabindex="-1"><a class="header-anchor" href="#idea-部署并运行-tomcat-源码"><span>idea 部署并运行 tomcat 源码</span></a></h1>
+<p>参考： <a href="https://www.cnblogs.com/grasp/p/10061577.html">https://www.cnblogs.com/grasp/p/10061577.html</a> ，照这个弄有问题。</p>
+<p>使用 maven（3.3.9） 部署，tomcat（8.5.88），java（11.0.1）</p>
+<p>下载源码后，解压，在源码目录文件夹下创建 <code>pom.xml</code> 文件</p>
+<pre><code class="language-xml">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;  
+&lt;project xmlns=&quot;http://maven.apache.org/POM/4.0.0&quot;  
+         xmlns:xsi=&quot;http://www.w3.org/2001/XMLSchema-instance&quot;  
+         xsi:schemaLocation=&quot;http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd&quot;&gt;  
+  
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;  
+  &lt;groupId&gt;org.apache.tomcat&lt;/groupId&gt;  
+  &lt;artifactId&gt;Tomcat8.5&lt;/artifactId&gt;  
+  &lt;name&gt;Tomcat8.5&lt;/name&gt;  
+  &lt;version&gt;8.5&lt;/version&gt;  
+  
+  &lt;build&gt;  
+    &lt;finalName&gt;Tomcat8.5&lt;/finalName&gt;  
+    &lt;sourceDirectory&gt;java&lt;/sourceDirectory&gt;  
+    &lt;testSourceDirectory&gt;test&lt;/testSourceDirectory&gt;  
+    &lt;resources&gt;  
+      &lt;resource&gt;  
+        &lt;directory&gt;java&lt;/directory&gt;  
+      &lt;/resource&gt;  
+    &lt;/resources&gt;  
+    &lt;testResources&gt;  
+      &lt;testResource&gt;  
+        &lt;directory&gt;test&lt;/directory&gt;  
+      &lt;/testResource&gt;  
+    &lt;/testResources&gt;  
+    &lt;plugins&gt;  
+      &lt;plugin&gt;  
+        &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;  
+        &lt;artifactId&gt;maven-compiler-plugin&lt;/artifactId&gt;  
+        &lt;version&gt;2.3&lt;/version&gt;  
+        &lt;configuration&gt;  
+          &lt;encoding&gt;UTF-8&lt;/encoding&gt;  
+          &lt;source&gt;1.8&lt;/source&gt;  
+          &lt;target&gt;1.8&lt;/target&gt;  
+        &lt;/configuration&gt;  
+      &lt;/plugin&gt;  
+    &lt;/plugins&gt;  
+  &lt;/build&gt;  
+  
+  &lt;dependencies&gt;  
+    &lt;dependency&gt;  
+      &lt;groupId&gt;junit&lt;/groupId&gt;  
+      &lt;artifactId&gt;junit&lt;/artifactId&gt;  
+      &lt;version&gt;4.12&lt;/version&gt;  
+      &lt;scope&gt;test&lt;/scope&gt;  
+    &lt;/dependency&gt;  
+    &lt;dependency&gt;  
+      &lt;groupId&gt;org.easymock&lt;/groupId&gt;  
+      &lt;artifactId&gt;easymock&lt;/artifactId&gt;  
+      &lt;version&gt;4.3&lt;/version&gt;  
+    &lt;/dependency&gt;  
+    &lt;dependency&gt;  
+      &lt;groupId&gt;ant&lt;/groupId&gt;  
+      &lt;artifactId&gt;ant&lt;/artifactId&gt;  
+      &lt;version&gt;1.7.0&lt;/version&gt;  
+    &lt;/dependency&gt;  
+    &lt;dependency&gt;  
+      &lt;groupId&gt;wsdl4j&lt;/groupId&gt;  
+      &lt;artifactId&gt;wsdl4j&lt;/artifactId&gt;  
+      &lt;version&gt;1.6.2&lt;/version&gt;  
+    &lt;/dependency&gt;  
+    &lt;dependency&gt;  
+      &lt;groupId&gt;javax.xml&lt;/groupId&gt;  
+      &lt;artifactId&gt;jaxrpc&lt;/artifactId&gt;  
+      &lt;version&gt;1.1&lt;/version&gt;  
+    &lt;/dependency&gt;  
+    &lt;dependency&gt;  
+      &lt;groupId&gt;org.eclipse.jdt.core.compiler&lt;/groupId&gt;  
+      &lt;artifactId&gt;ecj&lt;/artifactId&gt;  
+      &lt;version&gt;4.5.1&lt;/version&gt;  
+    &lt;/dependency&gt;  
+    &lt;!-- https://mvnrepository.com/artifact/com.unboundid/unboundid-ldapsdk --&gt;  
+    &lt;dependency&gt;  
+      &lt;groupId&gt;com.unboundid&lt;/groupId&gt;  
+      &lt;artifactId&gt;unboundid-ldapsdk&lt;/artifactId&gt;  
+      &lt;version&gt;4.0.9&lt;/version&gt;  
+      &lt;scope&gt;test&lt;/scope&gt;  
+    &lt;/dependency&gt;  
+  
+  
+  
+  &lt;/dependencies&gt;  
+&lt;/project&gt;
+</code></pre>
+<p>idea 导入这个项目（maven），找到 <code>java/org/apache/catalina/startup/Bootstrap.java</code> ，启动。有报错，一个一个解决。</p>
+<p>在 tomcat 的源码 <code>org.apache.catalina.startup.ContextConfig</code> 中的 configureStart 函数中手动将 JSP 解析器初始化：在 <code>webConfig();</code> 后面添加下面这句</p>
+<pre><code class="language-java">context.addServletContainerInitializer(new JasperInitializer(), null);
+</code></pre>
+<p>报错解决</p>
+<p>问题：</p>
+<p>找不到：符号: 变量 CookieFilter 位置: 类 util. TestCookieFilter</p>
+<p>解决：在<strong>tomcat/test/utiltest/util</strong>包中新建<strong>CookieFilter</strong>类</p>
+<pre><code class="language-java">package util;
+
+import java.util.Locale;
+import java.util.StringTokenizer;
+
+/**
+ * Cookie过滤
+ *
+ * @author Chova
+ * @date 2020-09-04
+ */
+public class CookieFilter {
+    private static final String OBFUSCATED = &quot;[obfuscated]&quot;;
+
+    private CookieFilter() {
+        // Hide default constructor
+    }
+
+    public static String filter(String cookieHeader, String sessionId) {
+
+        StringBuilder sb = new StringBuilder(cookieHeader.length());
+
+        // Cookie name value pairs are ';' separated.
+        // Session IDs don't use ; in the value so don't worry about quoted
+        // values that contain ;
+        StringTokenizer st = new StringTokenizer(cookieHeader, &quot;;&quot;);
+
+        boolean first = true;
+        while (st.hasMoreTokens()) {
+            if (first) {
+                first = false;
+            } else {
+                sb.append(';');
+            }
+            sb.append(filterNameValuePair(st.nextToken(), sessionId));
+        }
+
+
+        return sb.toString();
+    }
+
+    private static String filterNameValuePair(String input, String sessionId) {
+        int i = input.indexOf('=');
+        if (i == -1) {
+            return input;
+        }
+        String name = input.substring(0, i);
+        String value = input.substring(i + 1, input.length());
+
+        return name + &quot;=&quot; + filter(name, value, sessionId);
+    }
+
+    public static String filter(String cookieName, String cookieValue, String sessionId) {
+        if (cookieName.toLowerCase(Locale.ENGLISH).contains(&quot;jsessionid&quot;) &amp;&amp;
+                (sessionId == null || !cookieValue.contains(sessionId))) {
+            cookieValue = OBFUSCATED;
+        }
+
+        return cookieValue;
+    }
+}
+
+</code></pre>
+<p>参考： <a href="https://blog.csdn.net/JewaveOxford/article/details/108431280">https://blog.csdn.net/JewaveOxford/article/details/108431280</a></p>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#整体架构" class="toc-link">整体架构</a></li><li class="toc-item toc-level-2"><a href="#连接器和容器" class="toc-link">连接器和容器</a></li><ul><li class="toc-item toc-level-3"><a href="#连接器" class="toc-link">连接器</a></li><li class="toc-item toc-level-3"><a href="#容器" class="toc-link">容器</a></li></ul><li class="toc-item toc-level-2"><a href="#关于tomcat中的三个context的理解" class="toc-link">关于Tomcat中的三个Context的理解</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

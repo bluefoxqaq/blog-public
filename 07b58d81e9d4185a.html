@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Linux系统使用 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Linux系统使用
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年12月7日</span>
+                <span style="margin-left: 15px;">📂 分类: 操作系统使用</span>
+            </div>
+
+            <article class="article-content">
+                <h1 id="debian-系统使用" tabindex="-1"><a class="header-anchor" href="#debian-系统使用"><span>Debian 系统使用</span></a></h1>
+<p>安装中文输入法</p>
+<pre><code class="language-shell">apt install fcitx-googlepinyin
+# 重启
+</code></pre>
+<p>Debian 11 系统，xfce 桌面环境</p>
+<p>screenfetch：此命令行工具以 ascii 格式显示 Linux 发行版的 logo 以及一些基本的系统信息。</p>
+<p>安装：<code>sudo apt install screenfetch</code></p>
+<p>配置静态 ip 地址：<code>vim /etc/network/interfaces</code></p>
+<pre><code class="language-txt"># 修改 dhcp 参数为 static
+iface enp2s0 inet static
+    address 192.168.31.211
+    netmask 255.255.255.0
+    gateway 192.168.31.1
+    dns-nameservers 8.8.8.8
+
+</code></pre>
+<p>修改 dns 服务器：<code>vim /etc/resolv.conf</code></p>
+<pre><code class="language-ini">nameserver 223.5.5.5
+
+</code></pre>
+<p>ubuntu 配置静态 ip：修改 <code>vim /etc/netplan/00-installer-config.yaml</code> 配置如下。然后输入 <code>netplan apply</code> 重启</p>
+<pre><code class="language-yaml"># This is the network config written by 'subiquity'
+network:
+  ethernets:
+    ens33:
+      dhcp4: false                                     # 禁用DHCP
+      addresses: [192.168.31.212/24]                   # 设置静态IP地址和掩码
+      gateway4: 192.168.31.1                           # 设置网关地址
+      nameservers:
+              addresses: [8.8.8.8,114.114.114.114]     # 设置dns，主，备
+  version: 2
+
+</code></pre>
+<h2 id="更换软件源" tabindex="-1"><a class="header-anchor" href="#更换软件源"><span>更换软件源</span></a></h2>
+<p>清华大学源： <a href="https://mirrors.tuna.tsinghua.edu.cn/help/debian/">https://mirrors.tuna.tsinghua.edu.cn/help/debian/</a></p>
+<p>更新失败，出现安全证书不信任的问题，报错信息如下：</p>
+<pre><code class="language-bash">Err:3 https://mirrors.cloud.tencent.com/debian bullseye InRelease
+  Certificate verification failed: The certificate is NOT trusted.The certificate issuer is unknown.Could not handshake: Error in the certificate verification.[IP: 42.81.215.147 443]
+</code></pre>
+<p>解决方法：</p>
+<p>1）把镜像源的 <code>https</code> 协议换成 <code>http</code> 协议</p>
+<p>2）安装依赖包 <code>apt install apt-transport-https ca-certificates</code>。有一种不配源怎么安装，不安装怎么配源的死锁感。</p>
+<h2 id="问题" tabindex="-1"><a class="header-anchor" href="#问题"><span>问题</span></a></h2>
+<h3 id="vmtools-无法复制" tabindex="-1"><a class="header-anchor" href="#vmtools-无法复制"><span>vmtools 无法复制</span></a></h3>
+<p>安装适用于 Linux 虚拟操作系统的 VMware Tools 的开源版本</p>
+<pre><code class="language-shell"># 对于服务器和台式机：  
+sudo apt install open-vm-tools  
+sudo apt install open-vm-tools-desktop
+# 重启
+</code></pre>
+<h3 id="ssh-登陆问题" tabindex="-1"><a class="header-anchor" href="#ssh-登陆问题"><span>ssh 登陆问题</span></a></h3>
+<p>ssh 未安装：<code>apt install ssh</code></p>
+<p>修改 sshd_config 文件：<code>vim /etc/ssh/sshd_config</code>，将 <strong>PermitRootLogin prohibit-password</strong> 的注释去掉，设置为 yes，将 <strong>PasswordAuthentication no</strong> 的注释去掉，并且设置为 yes</p>
+<p>ssh 远程登录报错：<code>ssh-keygen -R 服务器的IP</code>，清除之前的认证信息，重新连接</p>
+<pre><code class="language-bash">IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY! Someone could be eavesdropping on you right now (man-in-the-middle attack)! It is also possible that a host key has just been changed.The fingerprint for the ED25519 key sent by the remote host is SHA256:1kSo7fRNucqvyuaHQVg6bFoUkkDEKan90jW3ZQ2FNWE.Please contact your system administrator.Add correct host key in /Users/bluefox/.ssh/known_hosts to get rid of this message.Offending ED25519 key in /Users/bluefox/.ssh/known_hosts:15 Host key for 192.168.31.195 has changed and you have requested strict checking.
+
+会出现这些信息是因为，第一次连接时，会生成一个认证，储存在客户端（也就是用SSH连线其他电脑的那个，自己操作的那个）中的known_hosts，但是如果服务器验证过了，认证资讯当然也会更改，服务器端与客户端不同时，就会跳出错误啦～因此，只要把电脑中的认证资讯删除，连线时重新生成，就一切完美啦～要删除很简单，只要在客户端输入一个指令：ssh-keygen -R +输入服务器的IP
+</code></pre>
+<p>vim 安装失败：系统自带了一个依赖包 vim-common</p>
+<pre><code class="language-bash">apt remove vim-common  # 卸载这个依赖包
+apt install vim # 重新安装
+</code></pre>
+<h3 id="log-报错" tabindex="-1"><a class="header-anchor" href="#log-报错"><span>log 报错</span></a></h3>
+<pre><code class="language-shell">Message from syslogd@meijie at Jun 14 18:52:17 ...
+ kernel:[23041.756132] mce: [Hardware Error]: CPU 2: Machine Check: 0 Bank 4: c400000000010151
+
+Message from syslogd@meijie at Jun 14 18:52:17 ...
+ kernel:[23041.756168] mce: [Hardware Error]: TSC 0 ADDR 20ff43e0
+
+Message from syslogd@meijie at Jun 14 18:52:17 ...
+ kernel:[23041.756210] mce: [Hardware Error]: PROCESSOR 0:406c4 TIME 1718362337 SOCKET 0 APIC 4 microcode 408
+
+使用xshell连接一台服务器后，一直报Message from syslogd@xxx at xxx 。影响终端的输入
+
+解决办法
+1. vi /etc/rsyslog.conf
+2. 注释掉：*.emerg
+3. 重启：service rsyslog restart
+</code></pre>
+<h3 id="安装-java" tabindex="-1"><a class="header-anchor" href="#安装-java"><span>安装 java</span></a></h3>
+<p>源安装</p>
+<pre><code class="language-shell"># 安装的是java11.0.14版本
+apt install default-jdk
+</code></pre>
+<p>手动安装</p>
+<p>下载 openjdk 8 压缩包，解压到 <code>/usr/local/</code> 目录下。配置如下环境变量</p>
+<pre><code class="language-shell">export JAVA_HOME=/usr/local/java安装路径
+export PATH=$JAVA_HOME/bin:$PATH 
+export CLASSPATH=.:$JAVA_HOME/lib/dt.jar:$JAVA_HOME/lib/tools.jar
+</code></pre>
+<h1 id="clash-verge-中文乱码" tabindex="-1"><a class="header-anchor" href="#clash-verge-中文乱码"><span>clash-verge 中文乱码</span></a></h1>
+<p>缺失字体导致：<code>apt install ttf-wqy-microhei</code></p>
+<h1 id="zsh-安装和使用" tabindex="-1"><a class="header-anchor" href="#zsh-安装和使用"><span>zsh 安装和使用</span></a></h1>
+<p>查看当前 shell：<code>echo $SHELL</code></p>
+<p>查看系统中安装了哪些 shell：<code>cat /etc/shells</code></p>
+<p>切换 shell 环境：<code>chsh -s /bin/zsh</code></p>
+<p>安装：<code>apt install zsh</code></p>
+<p>安装字体库</p>
+<pre><code>git clone https://github.com/ryanoasis/nerd-fonts.git --depth 1
+cd nerd-fonts
+./install.sh
+</code></pre>
+<p>安装主题： <a href="https://github.com/romkatv/powerlevel10k">https://github.com/romkatv/powerlevel10k</a></p>
+<pre><code class="language-shell">git clone --depth=1 https://gitee.com/romkatv/powerlevel10k.git /usr/local/powerlevel10k
+echo 'source /usr/local/powerlevel10k/powerlevel10k.zsh-theme' &gt;&gt;~/.zshrc 
+</code></pre>
+<p>安装 zsh 插件</p>
+<ul>
+<li><code>zsh-autosuggestions</code>：这个是自动建议插件，能够自动提示你需要的命令。根据历史命令提示</li>
+<li><code>zsh-syntax-highlighting</code>：这个是代码高亮插件，能够使你的命令行各个命令清晰明了。</li>
+<li><code>zsh-completions</code>：命令自动补全，不太好使</li>
+</ul>
+<pre><code class="language-shell">git clone https://github.com/zsh-users/zsh-autosuggestions /usr/local/zsh-plugins/zsh-autosuggestions  # 自动补全
+git clone https://github.com/zsh-users/zsh-syntax-highlighting /usr/local/zsh-plugins/zsh-syntax-highlighting  # 语法高亮
+git clone --depth=1 https://github.com/zsh-users/zsh-completions.git /usr/local/zsh-completions  # 命令选项自动补齐，不太好使
+
+# fork的仓库，使用ssh连接
+git clone git@github.com:BluefoxQAQ/zsh-autosuggestions.git /usr/local/zsh-plugins/zsh-autosuggestions
+git clone git@github.com:BluefoxQAQ/zsh-syntax-highlighting.git /usr/local/zsh-plugins/zsh-syntax-highlighting
+git clone git@github.com:BluefoxQAQ/zsh-completions.git /usr/local/zsh-completions
+</code></pre>
+<pre><code class="language-text"># 启用插件
+source /usr/local/zsh-plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/local/zsh-plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+# zsh-completions 命令自动补全插件启用配置
+fpath=(/usr/local/zsh-completions/src $fpath)
+autoload -Uz compinit &amp;&amp; compinit
+
+# 启用彩色提示符
+autoload -U colors &amp;&amp; colors
+
+# 每次刷新提示符
+setopt prompt_subst
+
+# 设置提示符
+PROMPT='❰%{$fg[green]%}%n%{$reset_color%}|%{$fg[yellow]%}%1~%{$reset_color%}%{$fg[blue]%}$(git branch --show-current 2&amp;&gt; /dev/null | xargs -I branch echo &quot;(branch)&quot;)%{$reset_color%}❱ '
+</code></pre>
+<p>zsh 自定义提示符</p>
+<pre><code>%n  ：当前用户名
+%m  ：当前主机名的第一元素
+%~  ：是当前目录。符号表示当前工作目录路径，〜除去$ HOME目录位置。
+%#  ：表示如果外壳程序以root（管理员）特权运行，则提示符将显示＃，否则，则提供％。
+
+%B  --- %b ：加粗
+%F{red} ---  %f ：配置文本颜色
+%U ---  %u ：添加下划线
+\n  换行，注意需要特殊符号$
+
+PS1=&quot;%F{32}%B%n@%m%b%f   :     %B %F{34}%~%f% # %b &quot;
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20230628231923470.png" alt="" class="post-image"></p>
+<p>我的 bashrc 配置</p>
+<pre><code class="language-bash"># PS1='[\[\e[1;35;1m\]\t \[\e[1;32;1m\]\u@\H \[\e[1;33;1m\]\w] \n \$ \[\e[1;37;1m\]'  # 废弃，不好看
+# PS1='\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ ' # bash用这个
+# export PS1=&quot;%10F%m%f:%11F%1~%f \$ &quot;  # zsh用这个
+# export PS1='%F{#00ffff}%B%n@%m%b%f:%B%F{#00afff}%~%f%#%b '  # zsh用这个
+# export PS1=$'%F{#00ffff}%B%n@%m%b%f:%B%F{#00afff}%~%f%b\n&gt;%# '  # zsh用这个
+export PS1=$'%F{#00ffff}%B%n@%m%b%f:%B%F{#00afff}%~%f%b\n %F{#ffff00}&gt;%#%b%f ' # zsh用这个,双行
+
+alias ls='ls --color'
+alias ll='ls -la --color'
+
+alias grep='grep --color=auto'
+export GREP_COLOR=&quot;1;31&quot;
+
+export LS_COLORS='rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'
+
+# 启用插件
+source /usr/local/zsh-plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/local/zsh-plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+# fpath=(/usr/local/zsh-completions/src $fpath)  # 命令选项自动补齐，不用
+# autoload -Uz compinit &amp;&amp; compinit
+
+# 启用彩色提示符
+autoload -U colors &amp;&amp; colors
+
+# 每次刷新提示符
+setopt prompt_subst
+
+# 设置提示符
+# PROMPT='❰%{$fg[green]%}%n%{$reset_color%}|%{$fg[yellow]%}%1~%{$reset_color%}%{$fg[blue]%}$(git branch --show-current 2&amp;&gt; /dev/null | xargs -I branch echo &quot;(branch)&quot;)%{$reset_color%}❱ '
+
+# zsh历史命令存储
+HISTFILE=&quot;$HOME/.zsh_history&quot;
+HISTSIZE=10000000
+SAVEHIST=10000000
+setopt BANG_HIST                 # Treat the '!' character specially during expansion.
+setopt EXTENDED_HISTORY          # Write the history file in the &quot;:start:elapsed;command&quot; format.
+setopt INC_APPEND_HISTORY        # Write to the history file immediately, not when the shell exits.
+setopt SHARE_HISTORY             # Share history between all sessions.
+setopt HIST_EXPIRE_DUPS_FIRST    # Expire duplicate entries first when trimming history.
+setopt HIST_IGNORE_DUPS          # Don't record an entry that was just recorded again.
+setopt HIST_IGNORE_ALL_DUPS      # Delete old recorded entry if new entry is a duplicate.
+setopt HIST_FIND_NO_DUPS         # Do not display a line previously found.
+setopt HIST_IGNORE_SPACE         # Don't record an entry starting with a space.
+setopt HIST_SAVE_NO_DUPS         # Don't write duplicate entries in the history file.
+setopt HIST_REDUCE_BLANKS        # Remove superfluous blanks before recording entry.
+setopt HIST_VERIFY               # Don't execute immediately upon history expansion.
+setopt HIST_BEEP                 # Beep when accessing nonexistent history.
+
+
+# 命令选项自动补齐，不太好使
+#_proxy(){
+#    local cur cword words  # 定义变量，cur表示当前光标下的单词
+#    read -cn cword  # 所有指令集
+#    read -Ac words  # 当前指令的索引值
+#    cur=&quot;$words[$cword-1]&quot; # 当前指令值
+#    if [ $cur = &quot;proxy&quot; ]  # 根据当前不同指令返回对应的提示信息
+#    then
+#        reply=(start stop restart connect route help)  # 必须是值reply，返回提示信息内容
+#    elif [ $cur = &quot;route&quot; ]
+#    then
+#        reply=(add delete)
+#    else
+#        reply=()
+#    fi
+#}
+# compctl -K _proxy proxy   # -K 表示使用函数
+# enable completion features
+# autoload -Uz compinit
+# compinit -d ./zcompdump
+
+</code></pre>
+<p>将上述内容复制到 <strong>.bashrc</strong> 文件末尾。</p>
+<p>文件配置作用讲解：</p>
+<p>1）alias 的作用是给命令起一个别的名字（作用的是命令）。export 的作用是设置一个变量（作用的是变量），<strong>建议使用</strong>。这两个命令在 bash 中“=”两边都不能含有空格</p>
+<p><strong>注意</strong>：在非交互式 shell 中，默认不能使用 alias 别名。例如，ll 命令他就不知道是啥意思，因为这是取得别名，系统里没有这个命令。</p>
+<p>2）PS 1：shell 提示符</p>
+<p>参考： <a href="https://zhuanlan.zhihu.com/p/348416919">https://zhuanlan.zhihu.com/p/348416919</a></p>
+<p><code>PS 1='\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '</code></p>
+<p>解释：</p>
+<pre><code class="language-shell">PS 1='\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '   # 颜色就这样吧
+[ root@localhost ~]# echo $PS 1
+[\u@\h \W]\$
+每个被转义的特殊字符解释如下：
+\u: 显示当前用户
+\h: 显示主机名
+\W: 打印当前所在目录
+\$: 如果有效 UID 为 0，则显示＃（指的是 root 用户），否则显示$(指的是普通用户)
+</code></pre>
+<p>3）ls 显示文件夹颜色</p>
+<p>alias ls='ls --color'</p>
+<p>4）grep 高亮</p>
+<p>这里用到 grep 的一个参数 <code>--color</code>，color 有三个值供选择：never、always、auto。</p>
+<p>always 和 auto 的区别就是，always 会在任何情况下都给匹配字段加上颜色标记，而 auto 则只在输出到终端时才加上颜色。</p>
+<pre><code class="language-bash"># export GREP_OPTIONS='--color=always' # grep: warning: GREP_OPTIONS is deprecated（弃用）; please use an alias or script 
+alias grep=&quot;grep --color=auto&quot;
+export GREP_COLOR='1; 32'
+</code></pre>
+<p>具体用什么颜色，可以通过</p>
+<pre><code class="language-bash">export GREP_COLOR='a; b' #默认是1 ;31，即高亮的红色
+</code></pre>
+<p>来设置，其中:
+a 可以选择:【0,1,4,5,7,8】</p>
+<p>0 关闭所有属性
+1 设置高亮度
+4 下划线
+5 闪烁
+7 反显
+8 消隐</p>
+<p>b 可以选择:【30-37 或 40-47】</p>
+<p>字体色背景色颜色</p>
+<p>30      40     黑色</p>
+<p>31      41     红色</p>
+<p>32      42     绿色</p>
+<p>33      43     黄色</p>
+<p>34      44     蓝色</p>
+<p>35      45     紫红色</p>
+<p>36      46     青蓝色</p>
+<p>37      47     白色</p>
+<p>不同文件不同颜色</p>
+<pre><code class="language-bash">export LS_COLORS='rs=0:di=01; 34:ln=01; 36:mh=00:pi=40; 33:so=01; 35:do=01; 35:bd=40; 33; 01:cd=40; 33; 01:or=40; 31; 01:mi=00:su=37; 41:sg=30; 43:ca=30; 41:tw=30; 42:ow=34; 42:st=37; 44:ex=01; 32:*.tar=01; 31:*.tgz=01; 31:*.arc=01; 31:*.arj=01; 31:*.taz=01; 31:*.lha=01; 31:*.lz 4=01; 31:*.lzh=01; 31:*.lzma=01; 31:*.tlz=01; 31:*.txz=01; 31:*.tzo=01; 31:*.t 7 z=01; 31:*.zip=01; 31:*.z=01; 31:*.dz=01; 31:*.gz=01; 31:*.lrz=01; 31:*.lz=01; 31:*.lzo=01; 31:*.xz=01; 31:*.zst=01; 31:*.tzst=01; 31:*.bz 2=01; 31:*.bz=01; 31:*.tbz=01; 31:*.tbz 2=01; 31:*.tz=01; 31:*.deb=01; 31:*.rpm=01; 31:*.jar=01; 31:*.war=01; 31:*.ear=01; 31:*.sar=01; 31:*.rar=01; 31:*.alz=01; 31:*.ace=01; 31:*.zoo=01; 31:*.cpio=01; 31:*.7 z=01; 31:*.rz=01; 31:*.cab=01; 31:*.wim=01; 31:*.swm=01; 31:*.dwm=01; 31:*.esd=01; 31:*.jpg=01; 35:*.jpeg=01; 35:*.mjpg=01; 35:*.mjpeg=01; 35:*.gif=01; 35:*.bmp=01; 35:*.pbm=01; 35:*.pgm=01; 35:*.ppm=01; 35:*.tga=01; 35:*.xbm=01; 35:*.xpm=01; 35:*.tif=01; 35:*.tiff=01; 35:*.png=01; 35:*.svg=01; 35:*.svgz=01; 35:*.mng=01; 35:*.pcx=01; 35:*.mov=01; 35:*.mpg=01; 35:*.mpeg=01; 35:*.m 2 v=01; 35:*.mkv=01; 35:*.webm=01; 35:*.ogm=01; 35:*.mp 4=01; 35:*.m 4 v=01; 35:*.mp 4 v=01; 35:*.vob=01; 35:*.qt=01; 35:*.nuv=01; 35:*.wmv=01; 35:*.asf=01; 35:*.rm=01; 35:*.rmvb=01; 35:*.flc=01; 35:*.avi=01; 35:*.fli=01; 35:*.flv=01; 35:*.gl=01; 35:*.dl=01; 35:*.xcf=01; 35:*.xwd=01; 35:*.yuv=01; 35:*.cgm=01; 35:*.emf=01; 35:*.ogv=01; 35:*.ogx=01; 35:*.aac=00; 36:*.au=00; 36:*.flac=00; 36:*.m 4 a=00; 36:*.mid=00; 36:*.midi=00; 36:*.mka=00; 36:*.mp 3=00; 36:*.mpc=00; 36:*.ogg=00; 36:*.ra=00; 36:*.wav=00; 36:*.oga=00; 36:*.opus=00; 36:*.spx=00; 36:*.xspf=00; 36: '
+</code></pre>
+<h1 id="查看网卡是否为千兆" tabindex="-1"><a class="header-anchor" href="#查看网卡是否为千兆"><span>查看网卡是否为千兆</span></a></h1>
+<pre><code class="language-shell">ifconfig  # 获取网卡名字enp3s0
+ethtool enp3s0  # 查看speed所显示的数值
+apt install ethtool  # 没有安装一下工具
+</code></pre>
+<h1 id="开启-telnet-服务" tabindex="-1"><a class="header-anchor" href="#开启-telnet-服务"><span>开启 telnet 服务</span></a></h1>
+<pre><code class="language-shell"># 安装软件包
+apt install xinetd telnetd
+/etc/init.d/xinetd status  # 查看启动状态
+/etc/init.d/xinetd start  # 启动服务
+</code></pre>
+<p>创建 telnet 文件，写入以下内容：<code>vim /etc/xinetd.d/telnet</code></p>
+<pre><code class="language-shell">service telnet
+{
+    disable = no
+    flags           = REUSE
+    socket_type     = stream
+    wait            = no
+    user            = root
+    server          = /usr/sbin/telnetd  # 或者是/usr/sbin/in.telnetd，不同的系统不一样
+    server_args     = -h
+    log_on_failure  += USERID
+}
+</code></pre>
+<p>注意：</p>
+<ul>
+<li><code>/usr/sbin/telnetd</code> 这个地方是 telnet 的启动位置，有些文章上写得是 <code>/usr/sbin/in.telnetd</code>，可以通过 <code>/etc/init.d/xinetd status</code> 命令查看一下是否报错，如果报错的话，说明位置不对，需要修改。（可以用 find 命令查找 telnetd 的位置所在）</li>
+<li>默认 root 用户是不允许登录的。可以通过修改配置文件让 root 用户登录。自行百度。</li>
+</ul>
+<h1 id="重启网络服务" tabindex="-1"><a class="header-anchor" href="#重启网络服务"><span>重启网络服务</span></a></h1>
+<p><strong>问题</strong> ：使用 systemctl restart network 或 service network restart 命令重启网卡失败。</p>
+<p><strong>分析</strong> ：原因其实也很简单，命令用错了，造成了找不到相应的网卡服务。</p>
+<p><strong>解决：</strong></p>
+<p>1、可以尝试使用以下命令：</p>
+<pre><code class="language-shell">service network-manager restart
+</code></pre>
+<p>2、如果是 Kali Linux（Debian），则需要用以下命令：</p>
+<pre><code class="language-shell">service networking restart
+</code></pre>
+<p>3、如果是 Centos 8，则需要用以下命令：</p>
+<pre><code class="language-shell">nmcli c reload
+</code></pre>
+<h1 id="安装-msf" tabindex="-1"><a class="header-anchor" href="#安装-msf"><span>安装 msf</span></a></h1>
+<pre><code class="language-bash">curl https://raw.githubusercontent.com/rapid7/metasploit-omnibus/master/config/templates/metasploit-framework-wrappers/msfupdate.erb &gt; msfinstall 
+chmod 755 msfinstall
+./msfinstall
+</code></pre>
+<h1 id="更换默认的-java-版本" tabindex="-1"><a class="header-anchor" href="#更换默认的-java-版本"><span>更换默认的 java 版本</span></a></h1>
+<p>如果你的系统上安装了多个 Java 版本，你可以使用 <code>update-alternatives --config java</code> 来设置默认的 Java 版本。</p>
+<pre><code class="language-shell">update-alternatives --install /usr/bin/java  java  /opt/jdk1.8.0_91/bin/java 2
+update-alternatives --install /usr/bin/java  java  /opt/jdk1.8.0_111/bin/java 1
+</code></pre>
+<p>第一个参数 <code>--install</code> 表示向 update-alternatives 注册服务名。</p>
+<p>第二个参数是注册最终地址，成功后将会把命令在这个固定的目的地址做真实命令的软链，以后管理就是管理这个软链；</p>
+<p>第三个参数：服务名，以后管理时以它为关联依据。</p>
+<p>第四个参数，被管理的命令绝对路径。</p>
+<p>第五个参数，优先级，数字越大优先级越高。</p>
+<pre><code class="language-shell">update-alternatives --auto java   # 使用自动的版本。优先级最高的
+update-alternatives --display java  #查看已注册列表
+</code></pre>
+<h1 id="kali-相关" tabindex="-1"><a class="header-anchor" href="#kali-相关"><span>kali 相关</span></a></h1>
+<p>1、修改语言为中文</p>
+<pre><code class="language-shell"># 输入命令
+sudo dpkg-reconfigure locales
+# 在弹出的语言设置页面，选择zh_CN.UTF-8
+# 然后输入命令
+sudo update-locale LANG=zh_CN.UTF-8
+# 然后重启
+</code></pre>
+<p>2、安装中文输入法</p>
+<pre><code class="language-shell">apt install fcitx fcitx-pinyin
+# 安装后重启
+</code></pre>
+<p>安装完后需要进行相关设置</p>
+<p><img src="/static/images/操作系统使用/images/kali%E5%AE%89%E8%A3%85%E4%B8%AD%E6%96%87%E8%BE%93%E5%85%A5%E6%B3%95.gif" alt="" class="post-image"></p>
+<p>3、gnome 桌面无法用 root 登录，修改两个配置文件，然后重启</p>
+<pre><code class="language-shell">vim /etc/pam.d/gdm-autologin
+vim /etc/pam.d/gdm-password
+# 将 auth required pam_succeed_if.so user != root quiet_success注释掉。两个文件都是这样操作
+</code></pre>
+<h1 id="安装软件" tabindex="-1"><a class="header-anchor" href="#安装软件"><span>安装软件</span></a></h1>
+<p>configure、make、make install 命令</p>
+<p>configure：配置，是用来检测你的安装平台的目标特征的。比如它会检测你是不是有 CC 或 GCC，并不是需要 CC 或 GCC，它是个 shell 脚本。configure 脚本负责在使用的系统上准备好软件的构建环境。确保接下来的构建和安装过程所需要的依赖准备好，并且搞清楚使用这些依赖需要的东西。</p>
+<p>make：构建，用来编译，它从 Makefile 中读取指令，然后编译。下载的源码包一般没有一个最终的 Makefile 文件，一般是一个模版文件，然后 configure 根据系统的参数生成一个定制化的 Makefile 文件。这个过程会执行在 Makefile 文件中定义的一系列任务将软件源代码编译成可执行文件。</p>
+<p>make install：安装，它也从 Makefile 中读取指令，安装到指定的位置。make install 命令就是将可执行文件、第三方依赖包和文档复制到正确的路径。</p>
+<p>清除 make 生成的文件：<code>make clean</code></p>
+<p>清除 make 和 configure 生成的文件，包括 Makefile：<code>make distclean</code></p>
+<h2 id="apt-源安装-php" tabindex="-1"><a class="header-anchor" href="#apt-源安装-php"><span>apt 源安装 php</span></a></h2>
+<p>由于 debian 11 带的 php 版本是 7.4，有点老，所以我们可以使用 debian 开发者 Ondřej Surý 维护的 php 源 <a href="http://deb.sury.org">deb.sury.org</a> 。</p>
+<p>注意：以下方式还可以安装 php 5.6 版本</p>
+<pre><code class="language-bash"># 首先，使用下面的命令安装所须的软件包：
+apt install ca-certificates apt-transport-https software-properties-common -y
+
+# 安装所须软件包后，使用以下命令将 Sury 存储库添加到 APT：
+echo &quot;deb [https://packages.sury.org/php/](https://packages.sury.org/php/) $(lsb_release -sc) main&quot; | tee /etc/apt/sources.list.d/sury-php.list
+
+# 然后，使用以下命令下载并添加 GPG 密钥：
+wget -qO - [https://packages.sury.org/php/apt.gpg](https://packages.sury.org/php/apt.gpg) | apt-key add -
+# 上述添加 GPG 密钥的命令会提示 Warning: apt-key is deprecated，但是可以执行成功，如果不想要报 Warning 可以换成下面的命令：
+wget -O /etc/apt/trusted.gpg.d/php.gpg [https://packages.sury.org/php/apt.gpg](https://packages.sury.org/php/apt.gpg)
+
+# 完成后，使用以下命令更新存储库，到此，sury 源添加完成。
+apt update
+</code></pre>
+<p>安装 php 指定版本</p>
+<pre><code class="language-bash"># 如果要安装 php 的最新版本，可以执行：
+apt install php-fpm php-mysql php-mbstring php-curl php-dom php-imagick php-zip php-gd php-intl
+# 如果要安装指定的版本，例如安装 php8.0，可以执行：
+apt install php8.0-fpm php8.0-mysql php8.0-mbstring php8.0-curl php8.0-dom php8.0-imagick php8.0-zip php8.0-gd php8.0-intl
+apt install php5.6-fpm php5.6-mysql php5.6-mbstring php5.6-curl php5.6-dom php5.6-imagick php5.6-zip php5.6-gd php5.6-intl
+
+# 注意，使用命令 apt install php8.0 后，会一并安装Apache。
+# php 指的应该是整套能运行 php 的环境，php 需要在 libapache2-mod-php5, libapache2-mod-php5filter, php5-cgi, or php5-fpm 以上环境之一运行，如果没有则默认选了第一种，所以会推荐安装 apache。参考回答： https://learnku.com/articles/55616](https://learnku.com/articles/55616
+</code></pre>
+<p>启动 php-fpm：<code>systemctl status php8.0-fpm.service</code></p>
+<h2 id="源码编译安装-php" tabindex="-1"><a class="header-anchor" href="#源码编译安装-php"><span>源码编译安装 php</span></a></h2>
+<p>安装编译程序和相关依赖，可以运行 <code>./configure</code> 命令检查。缺啥安装啥</p>
+<pre><code class="language-bash">apt-get install gcc make libxml2 libxml2-dev zlib1g-dev libcurl4-gnutls-dev libreadline-dev
+</code></pre>
+<p>创建安装目录</p>
+<pre><code class="language-bash">mkdir -p /usr/local/php/5.6
+</code></pre>
+<p>下载 php 5.6 的源码包，解压后进入源码文件夹下</p>
+<p>生成配置文件</p>
+<pre><code class="language-bash">./configure --prefix=/usr/local/php/5.6 --with-config-file-path=/usr/local/php/5.6 --enable-fpm --enable-cli
+</code></pre>
+<p>出现问题：报错 <code>Cannot find OpenSSL's libraries</code></p>
+<p>运行命令：<code>find / -name libssl.so</code>，输出：<code>/usr/lib/x86_64-linux-gnu/libssl.so</code></p>
+<p>建立软连接：<code>ln -s /usr/lib/x86_64-linux-gnu/libssl.so /usr/lib</code></p>
+<p>重新编译即可</p>
+<p>编译、安装</p>
+<pre><code class="language-bash">make &amp;&amp; make install
+</code></pre>
+<p>复制 <code>php.ini</code></p>
+<pre><code class="language-bash"># php.ini-development（开发环境用）与php.ini-production（生产环境用）
+cp php.ini-production /usr/local/php/5.6/php.ini
+</code></pre>
+<p>复制启动脚本</p>
+<pre><code class="language-bash">cp ./sapi/fpm/init.d.php-fpm /etc/init.d/php5.6-fpm
+chmod +x /etc/init.d/php5.6-fpm
+</code></pre>
+<p>复制生成 <code>php-fpm.conf</code> 文件</p>
+<pre><code class="language-bash">cp /usr/local/php/5.6/etc/php-fpm.conf.default /usr/local/php/5.6/etc/php-fpm.conf
+</code></pre>
+<p>修改 <code>php-fpm.conf</code></p>
+<pre><code class="language-bash">去掉 pid = run/php-fpm.pid 前面的分号
+并在listen = 127.0.0.1:9000后面添加
+listen.allowed_clients = 127.0.0.1
+</code></pre>
+<p>参考： <a href="https://blog.csdn.net/qq_43017750/article/details/105053831">https://blog.csdn.net/qq_43017750/article/details/105053831</a></p>
+<h2 id="安装-mysql" tabindex="-1"><a class="header-anchor" href="#安装-mysql"><span>安装 mysql</span></a></h2>
+<h3 id="安装" tabindex="-1"><a class="header-anchor" href="#安装"><span>安装</span></a></h3>
+<ul>
+<li>配置 MySQL 存储库安装</li>
+</ul>
+<p>MySQL 全球最流行的开源关系型数据库管理系统，它在默认的 Debian 存储库中不可用。 MariaDB 是 Debian 10 中的默认数据库系统。<a href="https://dev.mysql.com/downloads/repo/apt/">MySQL</a> 已经为我们提供了一个 Debian 的 Deb 包，通常是十几 K。我们选择 download。</p>
+<p><img src="/static/images/操作系统使用/images/image-20250610154014786.png" alt="" class="post-image"></p>
+<pre><code class="language-shell">sudo dpkg -i mysql-apt-config_0.8.29-1_all.deb
+</code></pre>
+<p>安装 MySQL</p>
+<pre><code class="language-shell">sudo apt update
+sudo apt install mysql-server
+</code></pre>
+<p>安装完成后，MySQL 服务会默认自动运行。</p>
+<ul>
+<li>docker 安装 MySQL</li>
+</ul>
+<pre><code class="language-shell">docker push registry.cn-hangzhou.aliyuncs.com/lanhuli/mysql:5.7
+
+</code></pre>
+<p>创建数据存储目录：此举是为了避免 mysql 镜像停止运行后数据丢失，做到<strong>存算分离</strong>。</p>
+<ul>
+<li>/data/mysql/log:/var/log/mysql</li>
+<li>/data/mysql/data:/var/lib/mysql</li>
+<li>/data/mysql/conf.d:/etc/mysql/conf.d</li>
+<li>/data/mysql/my.cnf:/etc/my.cnf</li>
+</ul>
+<p>启动</p>
+<pre><code class="language-shell">docker run --name mysql-5.7 \
+--restart=always \
+-p 3306:3306 \
+-v /data/mysql/log:/var/log/mysql \
+-v /data/mysql/data:/var/lib/mysql \
+-v /data/mysql/conf.d:/etc/mysql/conf.d \
+-v /data/mysql/my.cnf:/etc/my.cnf \
+-e MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD} \
+-d registry.cn-hangzhou.aliyuncs.com/lanhuli/mysql:5.7
+</code></pre>
+<h3 id="禁止-root-远程登录" tabindex="-1"><a class="header-anchor" href="#禁止-root-远程登录"><span>禁止 root 远程登录</span></a></h3>
+<p>查看现有 root 用户权限：<code>SELECT User, Host FROM mysql.user WHERE User = 'root';</code></p>
+<pre><code class="language-shell">mysql&gt; SELECT User, Host FROM mysql.user WHERE User = 'root';    # 查看现有 root 用户权限
++------+-----------+
+| User | Host      |
++------+-----------+
+| root | %         |   &lt;-- 这个表示允许远程访问
+| root | localhost |
++------+-----------+
+2 rows in set (0.00 sec)
+
+mysql&gt; DROP USER 'root'@'%';    # 删除允许远程访问的 root 用户
+Query OK, 0 rows affected (0.00 sec)
+
+mysql&gt; FLUSH PRIVILEGES;    # 刷新权限，不刷也行
+Query OK, 0 rows affected (0.00 sec)
+
+mysql&gt; SELECT User, Host FROM mysql.user WHERE User = 'root';    # 再次查看
++------+-----------+
+| User | Host      |
++------+-----------+
+| root | localhost |
++------+-----------+
+1 row in set (0.00 sec)
+</code></pre>
+<h3 id="创建用户" tabindex="-1"><a class="header-anchor" href="#创建用户"><span>创建用户</span></a></h3>
+<pre><code class="language-shell">CREATE USER 'username'@'host' IDENTIFIED BY 'password';
+</code></pre>
+<ul>
+<li>username：你将创建的用户名</li>
+<li>host：指定该用户在哪个主机上可以登陆，如果是本地用户可用 localhost，如果想让该用户可以<strong>从任意远程主机登陆</strong>，可以使用通配符 <code>%</code></li>
+<li>password：该用户的登陆密码，密码可以为空，如果为空则该用户可以不需要密码登陆服务器</li>
+</ul>
+<p>授权</p>
+<pre><code class="language-shell">GRANT ALL privileges ON databasename.tablename TO 'username'@'host';
+
+# 授予所有数据库的完整权限（类似root）
+GRANT ALL PRIVILEGES ON *.* TO 'remote_user'@'%' WITH GRANT OPTION;
+
+# 授予 mydb 数据库的所有权限
+GRANT ALL PRIVILEGES ON mydb.* TO 'remote_user'@'%';
+
+# 或授予部分权限（SELECT/INSERT/UPDATE/DELETE）
+GRANT SELECT, INSERT, UPDATE, DELETE ON mydb.* TO 'remote_user'@'%';
+
+# 刷新权限
+FLUSH PRIVILEGES;
+</code></pre>
+<ul>
+<li>privileges：用户的操作权限，如 <code>SELECT</code>，<code>INSERT</code>，<code>UPDATE</code> 等，如果要授予所的权限则使用 <code>ALL</code></li>
+<li>databasename：数据库名</li>
+<li>tablename：表名，如果要授予该用户对所有数据库和表的相应操作权限则可用 <code>*</code> 表示，如 <code>*.*</code></li>
+</ul>
+<p>创建数据库</p>
+<pre><code class="language-sql">-- 要是数据库已经存在，执行此命令不会报错，只会返回一个提示信息。
+-- 通过 `CHARACTER SET`（简称为 `CHARSET`）和 `COLLATE` 来明确数据库使用的字符集和排序规则
+CREATE DATABASE IF NOT EXISTS e_commerce
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_general_ci;
+</code></pre>
+<p>常见的字符集和排序规则组合有：</p>
+<ul>
+<li><code>utf8mb4</code> + <code>utf8mb4_unicode_ci</code>（支持存储 emoji 表情，是比较推荐的组合）</li>
+<li><code>latin1</code> + <code>latin1_swedish_ci</code>（这是 MySQL 的默认设置）</li>
+</ul>
+<h3 id="数据库备份" tabindex="-1"><a class="header-anchor" href="#数据库备份"><span>数据库备份</span></a></h3>
+<p>使用 mysqldump 进行备份</p>
+<pre><code class="language-shell">mysqldump -u root -p --single-transaction --routines --triggers --events --master-data=2 --flush-logs --all-databases --set-gtid-purged=OFF --ignore-table=mysql.general_log --ignore-table=mysql.slow_log &gt; full_backup.sql
+
+# MySQL 默认不开启 binlog，添加--master-data参数会报错，可以去掉
+mysqldump -u root -p --single-transaction --routines --triggers --events --flush-logs --all-databases --set-gtid-purged=OFF --ignore-table=mysql.general_log --ignore-table=mysql.slow_log &gt; full_backup.sql
+</code></pre>
+<h3 id="重置密码（注意版本）" tabindex="-1"><a class="header-anchor" href="#重置密码（注意版本）"><span>重置密码（注意版本）</span></a></h3>
+<p>1、知道旧密码，登陆 MySQL</p>
+<p>MySQL 8.0 之前：<code>set password for root@localhost = password ('root 123');</code></p>
+<p>MySQL 8.0 之后：<code>ALTER user root@localhost IDENTIFIED BY 'root 0123';</code></p>
+<p>问题：</p>
+<p>简单密码不符合策略</p>
+<p><img src="/static/images/操作系统使用/images/image-20230402181441477.png" alt="" class="post-image"></p>
+<p>这个与验证密码策略 validate_password_policy 的值有关。默认是 1，所以刚开始设置的密码必须符合长度，且必须含有数字，小写或大写字母，特殊字符。如果不想设置 8 位，或者想设置简单点，可以选择 Policy 0.</p>
+<p><img src="/static/images/操作系统使用/images/image-20230402181544842.png" alt="" class="post-image"></p>
+<p>在修改策略之前它需要你先改密码</p>
+<p><img src="/static/images/操作系统使用/images/image-20230402181609027.png" alt="" class="post-image"></p>
+<p>这是其它的一些密码设置</p>
+<p><code>SHOW VARIABLES LIKE 'validate_password%';</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20230402181638042.png" alt="" class="post-image"></p>
+<pre><code class="language-mysql">set global validate_password_policy=0;
+set global validate_password_length=6;
+set password for root@localhost = password ('root 123');
+</code></pre>
+<p>2、忘记密码</p>
+<p>第一步：在命令行输入 net stop mysql 命令关闭 mysql 服务</p>
+<p>第二步：使用--skip-grant-tables 选项启动 mysql 服务（服务器将不加载权限判断，任何用户都能访问数据库）</p>
+<p>在命令行输入 mysqld --skip-grant-tables</p>
+<p>命令运行之后，用户无法再输入指令，此时如果在任务管理器中可以看到名称为 mysqld 的进程，则表示可以用 root 用户登录服务器了</p>
+<p>第三步：打开另一个命令行窗口，输入不加密码的登录命令</p>
+<p><code>mysql -u root</code></p>
+<p>登录成功后可以使用 update 语句修改密码</p>
+<p>修改完成后，必须使用 flush privileges 语句刷新权限表，这样新的密码才能生效</p>
+<p>第四步：将输入 mysqld --skip-grant-tables 命令的命令行窗口关闭，接下来就可以使用新密码登录 mysql 服务器了</p>
+<p>3、root 用户自带了一个随机密码</p>
+<p>一般来说 mysql 安装完之后默认是没有密码的，但是在执行 mysqld --initialize 之后会初始化密码 (默认密码为随机的高强度密码)这个密码会储存在错误日志中。</p>
+<p>找到日志：<code>find / -name &quot;mysqld.log&quot;</code></p>
+<p>打开查找：<code>cat /var/log/mysqld.log|grep password</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20230402181827219.png" alt="" class="post-image"></p>
+<h2 id="安装-samba" tabindex="-1"><a class="header-anchor" href="#安装-samba"><span>安装 Samba</span></a></h2>
+<p>安装：</p>
+<pre><code class="language-bash">apt install samba smbclient samba-common # 安装 smaba 即可
+# 用于实现 SMB/CIFS（Server Message Block/Common Internet File System）协议。samba 服务器提供了文件共享和打印服务，允许 Windows 客户端通过网络与 Linux/UNIX 服务器交互
+# samba 软件包的公共文件和库。它包含一些共享的配置文件、脚本、语言文件和其他公共资源，这些资源被 samba 服务器和客户端程序所共享和使用。
+# samba 软件包的客户端组件。它提供了一些用于与 samba 服务器进行交互的命令行工具，例如 smbclient、smbget 和 smbtree 等。这些工具允许用户在 Linux/UNIX 系统上访问和管理远程的 samba 共享文件夹。
+</code></pre>
+<p>设置为开机启动：<code>systemctl enable smbd</code></p>
+<p>指定账户访问</p>
+<pre><code class="language-bash"># 创建一个用来共享的目录
+sudo mkdir -p /home/work/sharedir
+# 创建一个账户，用来登录
+sudo useradd smbuser -s /usr/sbin/nologin
+# 修改文件权限使得 smbuser 用户能够访问共享路径
+sudo chown smbuser:smbuser /home/work/sharedir
+# 将用户 smbuser 添加到 samba 的 smbpasswd file 中（即在 samba 服务中注册该账户）
+sudo smbpasswd -a smbuser
+</code></pre>
+<p>修改 samba 配置文件（<code>/etc/samba/smb.conf</code>）</p>
+<pre><code class="language-yaml"># 用户访问时看到的名字
+[myshare]
+    # 共享文件夹的注释说明
+    comment = 锐捷小主机共享
+    # 需要填写实际的共享文件夹的路径
+    path = /srv/share
+    # 设置为可写入
+    writable = yes
+    #设置可访问的用户 ，此处为前面添加的用户 smbuser（注意 users 不要拼写错误）
+    valid users = xujiajun
+    #是否允许访客 ，否
+    guest ok = no
+    #可浏览 ，是
+    browsable = yes
+    # 新建文件的权限
+    create mask = 0777
+    # 新建目录即文件夹的权限
+    directory mask = 0777
+</code></pre>
+<p>配置含义</p>
+<pre><code>[共享名称]: 共享中看到的共享目录名  
+comment = 共享的描述. 
+path = 共享目录路径 (可以用%u、%m 这样的宏来代替路径如:/home/share/%u)   
+browseable = yes/no 指定该共享是否在“网上邻居”中可见。  
+writable = yes/no 指定该共享路径是否可写。  
+read only = yes/no 设置共享目录为只读 (注意设置不要与 writable 有冲突)   
+available = yes/no 指定该共享资源是否可用。  
+admin users = bobyuan，jane 指定该共享的管理员, 用户验证方式为“security=share”时，此项无效。   
+valid users = bobyuan，jane 允许访问该共享的用户或组-“@+组名”   
+invalid users = 禁止访问该共享的用户与组 (同上)   
+write list = 允许写入该共享的用户  
+public = yes/no 共享是否允许 guest 账户访问。   
+guest ok = yes/no 意义同“public”。  
+create mask = 0700 指定用户通过 Samba 在该共享目录中创建文件的默认权限。0600 代表创建文件的权限为 rw-------  
+directory mask = 0700 指定用户通过 Samba 在该共享目录中创建目录的默认权限。0600 代表创建目录的权限为 rwx------
+</code></pre>
+<h2 id="安装-frp" tabindex="-1"><a class="header-anchor" href="#安装-frp"><span>安装 frp</span></a></h2>
+<p>frp 项目地址： <a href="https://github.com/fatedier/frp">https://github.com/fatedier/frp</a></p>
+<p>官方文档： <a href="https://gofrp.org/zh-cn/">https://gofrp.org/zh-cn/</a></p>
+<p>ssh 转发： <a href="https://gofrp.org/zh-cn/docs/examples/ssh/">https://gofrp.org/zh-cn/docs/examples/ssh/</a></p>
+<p>服务端配置，修改 <code>frps.toml</code>。新版 frp 配置和旧版的字段名不太一样。<strong>注意：新版字符串要加双引号</strong>。参考：<a href="https://dusays.com/636/">新版参数</a></p>
+<pre><code class="language-toml">[common]
+# 服务端监听地址，用于接收 frpc 的连接，默认监听 0.0.0.0。
+bindAddr = &quot;0.0.0.0&quot;
+# 10000 为服务端 frp 与客户端 frp 相互通信的端口。服务端监听端口，默认值为 7000。
+bindPort = 10000
+# HTTP 请求的监听端口为 8080
+vhostHTTPPort = 8080
+# 设置连接密钥
+token=&quot;qwer1234&quot;
+# 设置 frp 后台端口
+dashboard_port=8000
+# 设置后台帐号和密码
+dashboard_user=&quot;admin&quot;
+dashboard_pwd = &quot;××××××××××&quot;
+</code></pre>
+<p>客户端配置，修改 <code>frpc.toml</code></p>
+<pre><code class="language-toml">[common]
+# 服务器的公网地址
+serverAddr = &quot;103.246.244.137&quot;
+# 10000 为服务端 frp 与客户端 frp 相互通信的端口
+serverPort = 10000
+# 设置连接密钥
+token = &quot;qwer1234&quot;
+
+[[proxies]]
+name = &quot;web&quot; # name 值唯一
+type = &quot;http&quot;
+localPort = 80
+customDomains = [&quot;omv.lanhuli.top&quot;]
+
+
+[smb]
+# 文件共享 smb 协议通过 tcp 通信
+type = tcp
+local_ip = 127.0.0.1
+# smb 协议的本地端口
+local_port = 445
+# remotePort 表示在 frp 服务端监听的端口，访问此端口的流量将被转发到本地服务的相应端口。
+# 设定远程端口，当访问服务器的 8090 端口时，数据会被转发到本地 445 端口
+remote_port = 8089
+</code></pre>
+<p>服务端运行 frp 命令：<code>./frps -c frps.toml</code></p>
+<p>客户端运行 frp 命令：<code>./frpc -c frpc.toml</code></p>
+<p>我的配置</p>
+<pre><code class="language-toml">bindPort = 16669
+auth.token = &quot;123456&quot;
+
+# 服务端面板
+webServer.addr = &quot;0.0.0.0&quot;
+webServer.port = 16668
+webServer.user = &quot;123456789&quot;
+webServer.password = &quot;123456789&quot;
+</code></pre>
+<p>客户端</p>
+<pre><code class="language-toml">serverAddr = &quot;x.x.x.x&quot;
+serverPort = 16669
+auth.token = &quot;123456&quot;
+
+# 客户端面板
+webServer.addr = &quot;0.0.0.0&quot;
+webServer.port = 7400
+webServer.user = &quot;admin&quot;
+webServer.password = &quot;admin&quot;
+
+[[proxies]]
+name = &quot;omv&quot;
+type = &quot;tcp&quot;
+localIP = &quot;127.0.0.1&quot;
+localPort = 26660
+remotePort = 16660
+
+# docker 版的 qbittorrent 服务
+[[proxies]]
+name = &quot;qbit&quot;
+type = &quot;tcp&quot;
+localIP = &quot;127.0.0.1&quot;
+localPort = 16661
+remotePort = 16661
+
+# docker 版的 jellyfin 服务
+[[proxies]]
+name = &quot;jellyfin&quot;
+type = &quot;tcp&quot;
+localIP = &quot;127.0.0.1&quot;
+localPort = 26662
+remotePort = 16662
+
+</code></pre>
+<p>2、后台运行 frp 程序</p>
+<p>参考官网： <a href="https://gofrp.org/zh-cn/docs/setup/systemd/">https://gofrp.org/zh-cn/docs/setup/systemd/</a></p>
+<p>创建 <code>frps.service</code> 文件</p>
+<pre><code class="language-shell">sudo vim /etc/systemd/system/frps.service
+</code></pre>
+<p>写入内容</p>
+<pre><code class="language-shell">[Unit]
+# 服务名称，可自定义
+Description = frp server
+After = network.target syslog.target
+Wants = network.target
+
+[Service]
+Type = simple
+# 启动 frps 的命令，需修改为您的 frps 的安装路径
+ExecStart = /path/to/frps -c /path/to/frps.toml
+
+[Install]
+WantedBy = multi-user.target
+</code></pre>
+<p>使用 systemd 命令管理 frps 服务</p>
+<pre><code class="language-shell"># 启动 frp
+sudo systemctl start frps
+# 停止 frp
+sudo systemctl stop frps
+# 重启 frp
+sudo systemctl restart frps
+# 查看 frp 状态
+sudo systemctl status frps
+</code></pre>
+<p>设置 frps 开机自启动</p>
+<pre><code class="language-shell">sudo systemctl enable frps
+</code></pre>
+<p>客户端方法同上</p>
+<h2 id="安装-dnsmasq" tabindex="-1"><a class="header-anchor" href="#安装-dnsmasq"><span>安装 dnsmasq</span></a></h2>
+<p>安装：<code>apt install dnsmasq</code></p>
+<h1 id="linux-开机启动执行脚本" tabindex="-1"><a class="header-anchor" href="#linux-开机启动执行脚本"><span>Linux 开机启动执行脚本</span></a></h1>
+<h2 id="方法-1：rclocal" tabindex="-1"><a class="header-anchor" href="#方法-1：rclocal"><span>方法 1：rc.local</span></a></h2>
+<p>文件位置在 <code>/etc/rc.local</code>。比较简单的方法，但是有些 linux 版本不支持，例如 debian 默认没有 rc.local 这个文件，但是有这个服务，并且这个服务是关闭的。</p>
+<p><strong>注意：/etc/rc.local 和/etc/rc.d/rc.local 区别在于，/etc/rc.local 是/etc/rc.d/rc.local 的软连接</strong></p>
+<h3 id="1）使用方式" tabindex="-1"><a class="header-anchor" href="#1）使用方式"><span>1）使用方式</span></a></h3>
+<pre><code class="language-shell"># 先赋予文件执行权限，有就不用了
+chmod +x /etc/rc.d/rc.local
+# 查看是否有执行权限
+ls -l /etc/rc.d/rc.local
+# 将想要执行的命令添加到 rc.local 文件末尾即可，也可以执行 .sh 文件
+</code></pre>
+<h3 id="2）简单测试一下" tabindex="-1"><a class="header-anchor" href="#2）简单测试一下"><span>2）简单测试一下</span></a></h3>
+<p>先创建一个文件：<code>touch /root/111.txt</code>，在 rc.local 文件后面添加命令 <code>/bin/echo &quot;abc11&quot; &gt; /root/111.txt</code>，重启验证，查看命令是否执行。</p>
+<p><img src="/static/images/操作系统使用/images/image-20240920093147076.png" alt="" class="post-image"></p>
+<p>重启后</p>
+<p><img src="/static/images/操作系统使用/images/image-20240920093554403.png" alt="" class="post-image"></p>
+<h3 id="3）debian-系统没有-rclocal-怎么办" tabindex="-1"><a class="header-anchor" href="#3）debian-系统没有-rclocal-怎么办"><span>3）debian 系统没有 rc.local 怎么办</span></a></h3>
+<p>debian 虽然默认没有 rc.local 这个文件，但是有这个服务，并且这个服务是关闭的。</p>
+<p><img src="/static/images/操作系统使用/images/image-20240920094412500.png" alt="" class="post-image"></p>
+<p>手动创建 <code>/etc/rc.local</code> 文件，写入以下内容</p>
+<pre><code class="language-text">#!/bin/bash
+#
+# rc.local
+#
+# This script is executed at the end of each multiuser runlevel.
+# Make sure that the script will &quot;exit 0&quot; on success or any other
+# value on error.
+#
+# In order to enable or disable this script just change the execution
+# bits.
+#
+# By default this script does nothing.
+
+exit 0
+</code></pre>
+<p>然后赋予权限</p>
+<pre><code class="language-shell">chmod +x /etc/rc.local
+</code></pre>
+<p>启动 <code>rc-local</code> 服务，并设置为开机自启动。有警告不用管</p>
+<pre><code class="language-shell">systemctl enable --now rc-local  # 设置为开机启动，并且，现在启动这个服务。--now：现在就启动这个服务
+</code></pre>
+<p>然后你就可以把需要开机启动的命令添加到 <code>/etc/rc.local</code> 文件，丢在 <code>exit 0</code> 前面即可，并尝试重启以后试试是否生效了。</p>
+<h2 id="方法-2：systemd" tabindex="-1"><a class="header-anchor" href="#方法-2：systemd"><span>方法 2：systemd</span></a></h2>
+<p>参考： <a href="https://blog.csdn.net/lu_embedded/article/details/132424115">https://blog.csdn.net/lu_embedded/article/details/132424115</a></p>
+<p>Linux 的 service 脚本一般存放在 /etc/systemd/ 和 /usr/lib/systemd 路径下，前者包含着多个 . target. wants 文件，如 multi-user. target. wants 等；而后者为安装软件生成 service 的目录，一般编写自己的 service 可以放在此目录下。但需要注意的是，位于 /usr/lib/systemd/ 中服务脚本可能会在下次更新时被覆盖。</p>
+<p>无论是 /etc/systemd/ 还是 /usr/lib/systemd 目录，其中又包含 system 和 user 目录。前者是系统服务，开机不需要用户登录即可运行的服务；后者是用户服务，需要用户登录后才能运行的服务</p>
+<p>在/etc/systemd/system/目录下创建一个 <code>test.service</code></p>
+<pre><code class="language-shell">[Unit]
+# 服务名称，可自定义
+Description = cobaltstrike server
+
+[Service]
+Type = forking
+# 启动的命令
+ExecStart = /bin/bash -c &quot;/usr/local/start.sh&quot;
+
+[Install]
+WantedBy = multi-user.target
+</code></pre>
+<p>完成服务脚本编写后，需要执行以下命令重新加载所有的 systemd 服务，否则会找不到 service 服务。</p>
+<pre><code class="language-shell">sudo systemctl daemon-reload
+</code></pre>
+<p>问题：超时报错，服务停止运行。有时脚本文件中特意设置很长的等待时间或要完成任务的时间本身就很长，如果在后台服务脚本中直接执行该脚本，就会收到超时信息，服务自动终止，这是我所不希望看到的</p>
+<pre><code class="language-text">报错信息：xxxx.service: start operation timed out. Terminating.
+
+解决这个问题也很简单，借助“bash -c”，bash -c 的作用是将一个长字符串当做一条完整的命令来执行，如果在脚本路径后面加上后台运行符号（&amp;），run.sh 脚本就会在后台运行，不会一直处于挂起状态，systemd 也就不会一直等待 run.sh 执行完成了。经过测试，完全符合预期，因此，最终的解决方案是：
+ExecStart=/bin/bash -c &quot;/data/leanote/bin/run.sh &amp;&quot;
+</code></pre>
+<h2 id="方法-3：initd" tabindex="-1"><a class="header-anchor" href="#方法-3：initd"><span>方法 3：init.d</span></a></h2>
+<p>参考： <a href="https://blog.csdn.net/weixin_43425561/article/details/131447216">https://blog.csdn.net/weixin_43425561/article/details/131447216</a></p>
+<h2 id="方法-4：cron" tabindex="-1"><a class="header-anchor" href="#方法-4：cron"><span>方法 4：cron</span></a></h2>
+<p>通过定时任务执行命令或脚本。</p>
+<pre><code class="language-shell">crontab -e
+# 通过@reboot 命令，后面填入需要开机自启的命令或脚本路径。
+# 注意脚本要有执行权限
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20240920103828703.png" alt="" class="post-image"></p>
+<p>重启后，查看 111.txt 文件</p>
+<p><img src="/static/images/操作系统使用/images/image-20240920104014381.png" alt="" class="post-image"></p>
+<h1 id="挂载硬盘" tabindex="-1"><a class="header-anchor" href="#挂载硬盘"><span>挂载硬盘</span></a></h1>
+<p>1、磁盘分区</p>
+<p>使用 <code>fdisk -l</code> 命令查看所有磁盘，这里的 2G 硬盘（<code>/dev/sda</code>）就是新的</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530163227219.png" alt="" class="post-image"></p>
+<p><code>fdisk /dev/sda</code> 给新硬盘进行分区。输入 m，获取帮助信息，输入 p，查看所有分区。</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530165155886.png" alt="" class="post-image"></p>
+<p>这里输入 n，创建一个分区。（输入 e 为创建扩展分区，输入 p 为创建逻辑分区），默认为 p</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530165425986.png" alt="" class="post-image"></p>
+<p>这里输入 p，创建逻辑分区</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530165926015.png" alt="" class="post-image"></p>
+<p>输入分区编号，默认的就行，这里输入 1</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530170030835.png" alt="" class="post-image"></p>
+<p>之后选择该分区的起始磁盘数，这里可自定义也可不做选择，<strong>如无特殊需求强烈建议选择默认</strong>，直接回车</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530170137399.png" alt="" class="post-image"></p>
+<p>是定义该分区的大小，默认使用整个，直接回车；也可以按照自己的需求进行分配大小。例如这里我分配了 1g 大小。使用 <code>+1G</code>（<code>+1000M，+500G，-20G</code>）</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530170509051.png" alt="" class="post-image"></p>
+<p>最后记得输入 w 将分区表写入硬盘</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530170551472.png" alt="" class="post-image"></p>
+<p>使用 <code>fdisk -l</code> 命令查看所有磁盘分区，新的分区已经创建（/dev/sda1）</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530171913210.png" alt="" class="post-image"></p>
+<p>linux 怎么分辨分区是 mbr 还是 gpt 格式</p>
+<p>使用 <code>fdisk -l</code> 命令查看，若显示结果中的“Disk label type”的值为 dos 则分区是 mbr，若该结果的值为 gpt 则分区是 gpt。mbr 最大分区为 2T</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530164051508.png" alt="" class="post-image"></p>
+<p>2、格式化分区</p>
+<p>使用 mkfs 命令。输入 mkfs，然后按 tab 键，查看支持的文件格式</p>
+<ul>
+<li>t：可以接文件系统格式，例如 ext3，ext2，vfat 等(系统有支持才会生效)</li>
+</ul>
+<pre><code class="language-shell">mkfs -t ext4 /dev/vda4
+mkfs.ext4 /dev/sda2  # 同上
+mkfs.ext4 UUID  # 同上
+# 如果已经有一个 dos 分区正在使用，会有警告你它已经在你想放置文件系统的空间中找到了一个，你即将抹去它，并询问你是否确定，确定（y）
+</code></pre>
+<p>格式化新创建的分区（/dev/sda1）。注意：未格式化，没有显示 uuid</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530172552238.png" alt="" class="post-image"></p>
+<p>3、使用 uuid 自动挂载分区</p>
+<p>运行 <code>blkid</code> 或者 <code>lsblk -f</code> 命令，找到要挂载硬盘分区的 uuid。</p>
+<p>修改 <code>/etc/fstab</code> 文件，建议修改前进行配置备份</p>
+<p><img src="/static/images/操作系统使用/images/image-20240530173757434.png" alt="" class="post-image"></p>
+<p>参数说明：</p>
+<ul>
+<li>UUID：要挂载的设备唯一标识符</li>
+<li>挂载点：创建的挂载目录。例如/opt/mydisk</li>
+<li>文件系统类型：如 ext4、xfs、ntfs、exfat 等，取决于你的分区使用的文件系统类型。</li>
+<li>挂载选项：多个选项之间用逗号分隔，如 defaults 表示使用默认挂载选项，noatime 可以禁用访问时间戳更新以减少磁盘 I/O，nofail 表示即使挂载失败也不让系统启动停止，还可以包括 rw（读写）、ro（只读）等选项。</li>
+<li>dump 频率：个整数值表示是否对这个文件系统进行定期备份（dump 工具）。0 表示忽略， 1 则进行备份。大部分的用户是没有安装 dump 的，<strong>对他们而言 dump 应设为 0</strong>。</li>
+<li>fsck 检查顺序：同样是一个整数值，表示在系统启动时 fsck 磁盘检查的优先级。允许的数字是 0，1，和 2。根目录应当获得最高的优先权 1，其它所有需要被检查的设备设置为 2.。0 表示设备不会被 fsck 所检查。一般不检查。</li>
+</ul>
+<p>例如：</p>
+<pre><code class="language-ini">UUID=1234-5678 /opt/mydisk ext4 defaults,noatime 0 0
+UUID=4864751f-403c-4e27-93b1-db45f0f0d31d /opt/mydisk ext4 defaults 0 0
+UUID=1512d71a-3010-4340-b8cb-853aa9473bee /srv/mydisk ext4 defaults 0 0
+</code></pre>
+<p>修改好后，使用 <code>sudo mount -a</code> 命令测试 fstab 文件中的挂载配置是否正确无误，<strong>不报错并且设备被正常挂载即可</strong>。</p>
+<p>重启系统后，新加入 fstab 的设备应该会在系统启动过程中自动挂载。你可以使用 <code>df -hT</code> 命令来查看当前挂载的所有文件系统，确认新设备是否已经自动挂载。</p>
+<p>其它方法：还可以通过 LABEL 进行挂载，和 uuid 一样。使用 e2label 命令设置标签。</p>
+<p><img src="/static/images/操作系统使用/images/image-20240508022736751.png" alt="" class="post-image"></p>
+<p>问题</p>
+<pre><code>Changes will remain in memory only, until you decide to write them. Be careful before using the write command. The device contains 'ntfs' signature
+</code></pre>
+<p>解决办法：删除所有分区，输入 d 删除，输入 o 新建分区表，然后重启</p>
+<p>分区扩容</p>
+<h1 id="syncthing-同步文件夹" tabindex="-1"><a class="header-anchor" href="#syncthing-同步文件夹"><span>syncthing-同步文件夹</span></a></h1>
+<p>使用：<a href="https://github.com/syncthing/syncthing">syncthing/syncthing: Open Source Continuous File Synchronization (github.com)</a></p>
+<p>win10：开机自启动</p>
+<pre><code class="language-shell"># 打开 “记事本” 软件，将以下代码复制进去，另存为 syncthing.bat。
+start &quot;Syncthing&quot; syncthing.exe -no-console -no-browser
+
+复制脚本文件到 syncthing.exe 同级目录
+找到 syncthing.exe 所在目录，将 syncthing.bat 脚本文件复制到该目录。
+
+将脚本文件快捷方式添加到 “启动” 菜单
+选中 syncthing.bat 脚本文件，右键创建快捷方式
+按下 win + R，输入 “shell:startup” 打开 “启动” 文件夹
+将快捷方式复制到 “启动” 文件夹
+</code></pre>
+<p>linux</p>
+<p>apt 安装：<code>apt install syncthing</code></p>
+<p>docker 安装：</p>
+<pre><code class="language-shell">docker run -d -p 8384:8384 -p 220 00:22000 \
+    -v /srv/mydisk/share/komga:/var/syncthing \
+    --name=syncthing \
+    --restart=always \
+    registry.cn-hangzhou.aliyuncs.com/lanhuli/syncthing:1.27
+</code></pre>
+<p>配置文件：<code>~/.config/syncthing/config.xml</code></p>
+<p>启动运行：安装 syncthing 后，我们需要使用 systemctl 命令手动启用它以在启动时自动启动它。官方的 Syncthing 包在下面提供了所需的 systemd 服务文件。</p>
+<pre><code class="language-shell">systemctl start syncthing@username.service  # 将 username 替换为您的实际用户名。
+# 就是你想以哪个用户启动，就切换到哪个用户，然后运行对应的命令
+</code></pre>
+<p>例如以 root 用户启动</p>
+<p><img src="/static/images/操作系统使用/images/image-20240611174659970.png" alt="" class="post-image"></p>
+<h1 id="linux-系统日志" tabindex="-1"><a class="header-anchor" href="#linux-系统日志"><span>Linux 系统日志</span></a></h1>
+<p>系统级日志</p>
+<p><strong>/var/log/syslog</strong>（Debian/Ubuntu）：记录系统范围的日志，包括内核、服务和应用程序的通用信息</p>
+<p><strong>/var/log/messages</strong>（RedHat/CentOS） ：类似 <code>syslog</code>，记录系统启动、内核和服务日志</p>
+<p><strong>/var/log/kern.log</strong>：内核相关日志（如硬件驱动错误、内核模块加载）</p>
+<p><strong>/var/log/dmesg</strong>：系统启动时的硬件检测和内核初始化信息。可以用命令查看：<code>dmesg</code></p>
+<p><strong>/var/log/boot.log</strong>：系统启动过程日志，记录服务启动状态。</p>
+<p>用户认证与安全日志</p>
+<p><strong>/var/log/auth.log</strong>（Debian/Ubuntu）：记录用户认证事件（登录、<code>sudo</code> 使用、SSH 访问）。</p>
+<p><strong>/var/log/secure</strong>（RedHat/CentOS）：功能同 <code>auth.log</code>，用于记录安全事件。</p>
+<p><strong>/var/log/faillog</strong>：记录登录失败尝试，需用 <code>faillog</code> 命令查看。命令： <code>faillog -a</code></p>
+<p><strong>/var/log/wtmp</strong>：记录成功登录和重启事件（<code>last</code> 命令查看），<em>二进制文件，不可直接文本查看</em></p>
+<p><strong>/var/log/btmp</strong>：记录失败的登录尝试（<code>lastb</code> 命令查看），<em>二进制文件，不可直接文本查看</em></p>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#更换软件源" class="toc-link">更换软件源</a></li><li class="toc-item toc-level-2"><a href="#问题" class="toc-link">问题</a></li><ul><li class="toc-item toc-level-3"><a href="#vmtools-无法复制" class="toc-link">vmtools 无法复制</a></li><li class="toc-item toc-level-3"><a href="#ssh-登陆问题" class="toc-link">ssh 登陆问题</a></li><li class="toc-item toc-level-3"><a href="#log-报错" class="toc-link">log 报错</a></li><li class="toc-item toc-level-3"><a href="#安装-java" class="toc-link">安装 java</a></li></ul><li class="toc-item toc-level-2"><a href="#apt-源安装-php" class="toc-link">apt 源安装 php</a></li><li class="toc-item toc-level-2"><a href="#源码编译安装-php" class="toc-link">源码编译安装 php</a></li><li class="toc-item toc-level-2"><a href="#安装-mysql" class="toc-link">安装 mysql</a></li><ul><li class="toc-item toc-level-3"><a href="#安装" class="toc-link">安装</a></li><li class="toc-item toc-level-3"><a href="#禁止-root-远程登录" class="toc-link">禁止 root 远程登录</a></li><li class="toc-item toc-level-3"><a href="#创建用户" class="toc-link">创建用户</a></li><li class="toc-item toc-level-3"><a href="#数据库备份" class="toc-link">数据库备份</a></li><li class="toc-item toc-level-3"><a href="#重置密码（注意版本）" class="toc-link">重置密码（注意版本）</a></li></ul><li class="toc-item toc-level-2"><a href="#安装-samba" class="toc-link">安装 Samba</a></li><li class="toc-item toc-level-2"><a href="#安装-frp" class="toc-link">安装 frp</a></li><li class="toc-item toc-level-2"><a href="#安装-dnsmasq" class="toc-link">安装 dnsmasq</a></li><li class="toc-item toc-level-2"><a href="#方法-1：rclocal" class="toc-link">方法 1：rc.local</a></li><ul><li class="toc-item toc-level-3"><a href="#1）使用方式" class="toc-link">1）使用方式</a></li><li class="toc-item toc-level-3"><a href="#2）简单测试一下" class="toc-link">2）简单测试一下</a></li><li class="toc-item toc-level-3"><a href="#3）debian-系统没有-rclocal-怎么办" class="toc-link">3）debian 系统没有 rc.local 怎么办</a></li></ul><li class="toc-item toc-level-2"><a href="#方法-2：systemd" class="toc-link">方法 2：systemd</a></li><li class="toc-item toc-level-2"><a href="#方法-3：initd" class="toc-link">方法 3：init.d</a></li><li class="toc-item toc-level-2"><a href="#方法-4：cron" class="toc-link">方法 4：cron</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

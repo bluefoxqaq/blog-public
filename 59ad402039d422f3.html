@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Debian安装各种软件 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Debian安装各种软件
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年12月7日</span>
+                <span style="margin-left: 15px;">📂 分类: 操作系统使用</span>
+            </div>
+
+            <article class="article-content">
+                <h2 id="filebrowser" tabindex="-1"><a class="header-anchor" href="#filebrowser"><span>filebrowser</span></a></h2>
+<p>ilebrowser 是一个使用 go 语言编写的软件，功能是可以通过浏览器对服务器上的文件进行管理。可以是修改文件，或者是添加删除文件，甚至可以分享文件，是一个很棒的文件管理器，你甚至可以当成一个网盘来使用。</p>
+<p>仓库地址： <a href="https://github.com/filebrowser/filebrowser">https://github.com/filebrowser/filebrowser</a></p>
+<p>下载压缩包，解压后，赋予执行权限，直接运行二进制文件即可。首次运行会在当前目录下生成 <code>filebrowser.db</code> 的数据库文件，里面包含各种配置信息。</p>
+<p>常用命令</p>
+<pre><code class="language-shell">./filebrowser help  # 查看帮助信息
+
+# 配置相关命令
+./filebrowser config cat  # 查看配置信息（数据库文件里的）
+./filebrowser config set -p 18848  # 设置端口号
+./filebrowser config set -a 192.168.0.211  # 设置监听的IP地址（0.0.0.0：监听所有网卡地址）
+./filebrowser config set -r /  # 设置根目录
+
+# 运行
+/opt/filebrowser/filebrowser -d /opt/filebrowser/filebrowser.db # -d：指定数据库文件路径，默认是在你所在的当前目录下
+</code></pre>
+<p>关于根目录：默认是显示 filebrowser 的程序所在目录，可以通过网页的设置-用户设置-编辑用户-根目录进行设置。注意一点，网页上修改的地址，是基于当前根目录下进行拼接的，例如，我这里是 /srv 目录，在用户页面设置修改根目录为 /root，结果报错，<code>lstat /srv/root: no such file or directory</code>，他将 /root 拼接在了/srv 下面，这并不是我想要的，所有通过命令将根目录设置为 <code>/</code>，这样就行了。</p>
+<h2 id="mariadb" tabindex="-1"><a class="header-anchor" href="#mariadb"><span>MariaDB</span></a></h2>
+<p>安装：<code>apt install mariadb-server</code></p>
+<p>运行安全检查脚本：<code>sudo mysql_secure_installation</code></p>
+<p>在默认情况下，MariaDB 的 root 用户是使用 unix_socket 插件进行身份验证的。这意味着只有在操作系统上有 root 权限的用户才能登录为 root 用户。但是，有些情况下我们可能希望使用密码进行身份验证，而不是依赖操作系统的权限。</p>
+<p>将 root 用户的身份验证方式修改为 mysql_native_password 插件。使用 root 用户登录数据库</p>
+<pre><code class="language-SQL">-- 进入 mysql 这个数据库
+USE mysql;
+-- root只能服务器本地登录
+ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY 'your_password';
+-- root可以远程登录
+ALTER USER 'root'@'%' IDENTIFIED WITH mysql_native_password BY 'your_password';
+
+GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' IDENTIFIED BY 'ALY#root123';
+-- 刷新权限
+FLUSH PRIVILEGES;
+</code></pre>
+<p>创建一个用户，具备管理员权限</p>
+<pre><code class="language-SQL">-- 创建一个用户
+CREATE USER 'myadmin'@'%' IDENTIFIED BY 'admin123';
+-- 赋予所有权限
+GRANT ALL PRIVILEGES ON *.* TO 'myadmin'@'%' WITH GRANT OPTION;
+-- 刷新权限
+FLUSH PRIVILEGES;
+</code></pre>
+<p>卸载 mariadb</p>
+<pre><code class="language-shell"># 删除配置文件、数据文件mariadb-server的依赖包和mariadb-server本身
+apt-get purge --auto-remove mariadb-server
+</code></pre>
+<h2 id="nginx" tabindex="-1"><a class="header-anchor" href="#nginx"><span>Nginx</span></a></h2>
+<p>安装：<code>apt install nginx</code></p>
+<p>nginx 配置文件</p>
+<pre><code class="language-nginx">
+</code></pre>
+<p>root、alias 配置区分： <a href="https://zhuanlan.zhihu.com/p/131009164">https://zhuanlan.zhihu.com/p/131009164</a></p>
+<h3 id="php-相关配置" tabindex="-1"><a class="header-anchor" href="#php-相关配置"><span>php 相关配置</span></a></h3>
+<pre><code class="language-nginx">server {
+		.....
+        # pass PHP scripts to FastCGI server
+        #location ~ \.php$ {
+        #       include snippets/fastcgi-php.conf;
+        #
+        #       # With php-fpm (or other unix sockets):
+        #       fastcgi_pass unix:/var/run/php/php7.0-fpm.sock;
+        #       # With php-cgi (or other tcp sockets):
+        #       fastcgi_pass 127.0.0.1:9000;
+        #}
+
+        location ~ \.php$ {
+		        fastcgi_index index.php;
+                include fastcgi_params;
+                fastcgi_param SCRIPT_FILENAME $document_root/$fastcgi_script_name;
+                fastcgi_pass unix:/run/php/php5.6-fpm.sock; # 使用unix sockets
+                # fastcgi_pass 127.0.0.1:9000; # tcp sockets
+        }
+}
+
+</code></pre>
+<h3 id="反向代理配置" tabindex="-1"><a class="header-anchor" href="#反向代理配置"><span>反向代理配置</span></a></h3>
+<pre><code class="language-nginx">server {
+    listen       80; # 代理服务器监听的端口
+    server_name  192.168.10.1;# 代理服务器地址或绑定域名
+
+	# 访问 http://192.168.10.1/ ，到 http://192.168.10.2上
+    location / { # 访问 80 端口后的所有路径都转发到 proxy_pass 配置的 ip 中
+   		proxy_pass http://192.168.10.2 ; # 配置真实网站的 ip 地址和端口号 【注：url 地址需加上 http:// 或 https://】   		
+    }
+
+	# 访问 http://192.168.10.1/dvwa/这个路径 ，实际代理到 http://127.0.0.1:49154/
+    location /dvwa/ {
+        proxy_pass http://127.0.0.1:49154/ ; # 加不加 / 的区别。绝对路径和相对路径的区别
+        # 加反斜杠：访问 http://192.168.10.1/dvwa/代理到http://127.0.0.1:49154/下
+		# 不加反斜杠：访问 http://192.168.10.1/dvwa/代理到http://127.0.0.1:49154/dvwa/下
+        proxy_redirect  / /dvwa/; # 处理 302 跳转事件，将 location 的 / 路径，替换为/dvwa/，保证路径的正确。
+    }
+
+	# 访问 http://192.168.10.1/pikachu/这个路径 ，实际代理到 http://127.0.0.1:49156/
+    location /pikachu/ {
+        proxy_pass http://127.0.0.1:49156/ ;
+    }
+
+	# 访问 http://192.168.10.1/sqli-lab/这个路径 ，实际代理到 http://127.0.0.1:49158/
+    location /sqli-lab/ {
+        proxy_pass http://127.0.0.1:49158/ ;
+    }
+
+}
+
+</code></pre>
+<h3 id="ssl-配置" tabindex="-1"><a class="header-anchor" href="#ssl-配置"><span>ssl 配置</span></a></h3>
+<pre><code class="language-nginx">server {
+	#监听443端口
+    listen 443 ssl; # 推荐使用这种方式
+    #你的域名
+    server_name lanhuli.top;
+    
+    # ssl on;  # 不建议使用 ssl 方式
+    #ssl证书的pem文件路径
+    ssl_certificate  /root/cert/ www.lanhuli.top.pem ;
+    #ssl证书的key文件路径
+    ssl_certificate_key /root/cert/ www.lanhuli.top.key ;
+
+    location / {
+	     root /var/ www/html ;
+	     index index.php index.html;
+    }
+
+	location ~ \.php$ {
+		include fastcgi_params;
+		fastcgi_param SCRIPT_FILENAME /var/ www/html$fastcgi_script_name ;
+		fastcgi_pass unix:/run/php/php8.0-fpm.sock;
+	}
+
+}
+
+server {
+    listen 80;
+    server_name lanhuli.top;
+    #将请求转成https
+    rewrite ^(.*)$ [https://$host$1](https://$host$1) permanent;
+}
+</code></pre>
+<h3 id="basic-认证配置" tabindex="-1"><a class="header-anchor" href="#basic-认证配置"><span>basic 认证配置</span></a></h3>
+<p>1）使用本机认证：auth_basic。还有另一种方式，这个比较简单，就用这个就行。</p>
+<p>需要先安装 htpasswd 工具：<code>yum install httpd-tools</code> 或者 <code>apt install apache2-utils</code></p>
+<p>生成密码文件：<code>htpasswd -c ./mypasswd 用户名</code>，然后输入密码。这个存放的文件路径可以随意指定（<em><strong>这个文件的存放路径必须要让 Nginx 有权限访问到</strong></em>。可以放到 <code>/usr/local/share/mypasswd</code>）。</p>
+<p>2）修改 Nginx 的配置文件</p>
+<p>注意：<strong>不要修改 Nginx 自带的默认配置文件，一定要新建一个配置文件。</strong></p>
+<p>新建配置文件：<code>touch /etc/nginx/conf.d/my-nginx.conf</code></p>
+<p>写入内容</p>
+<pre><code class="language-nginx">server {
+    listen 26660; # 监听端口
+    server_name 127.0.0.1;
+    index index.html;
+    
+    # auth_basic 认证配置，就这两行
+    auth_basic &quot;请输入账号密码&quot;;  # 这里是验证时的提示信息
+    auth_basic_user_file /usr/local/share/mypasswd; # 注意，这个文件的存放路径必须要让 Nginx 有权限访问到，不然报错
+
+    # Nginx 代理转发
+    location /  {
+        proxy_pass http://127.0.0.1:80 ;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+</code></pre>
+<p>如果使用 curl 和 wget 命令进行下载：</p>
+<pre><code class="language-shell">curl -u username:password URL
+wget --http-user=username --http-passwd=passwd URL
+</code></pre>
+<p>上传文件限制大小问题</p>
+<p>1）nginx 配置问题</p>
+<p>nginx 服务器报错：413 Request Entity Too Large</p>
+<p>打开配置文件 <code>/etc/nginx/nginx.conf</code>。在 http{}段中加入 <code>client_max_body_size 100m;</code> 100 m 为允许最大上传的大小。然后重启 nginx</p>
+<p><img src="/static/images/操作系统使用/images/image-20240227165407786.png" alt="" class="post-image"></p>
+<p>2）php 配置问题</p>
+<p>上传的文件大小超过 php.ini 文件中定义的 upload_max_filesize 值</p>
+<p>打开 php.ini，把 upload_max_filesize 和 post_max_size 修改为 100 M，然后重启。</p>
+<p>注意：</p>
+<p>通过 find 命令查找发现有两个 php.ini 文件</p>
+<p><img src="/static/images/操作系统使用/images/image-20240227165556853.png" alt="" class="post-image"></p>
+<p>查看 phpinfo，发现使用的是 fpm 下的文件</p>
+<p><img src="/static/images/操作系统使用/images/image-20240227165612950.png" alt="" class="post-image"></p>
+<h3 id="webdav-服务" tabindex="-1"><a class="header-anchor" href="#webdav-服务"><span>webdav 服务</span></a></h3>
+<pre><code class="language-Nginx">server {
+    listen 80;
+    server_name localhost;
+    
+	# 设置使用utf-8编码,防止中文文件名乱码
+    charset utf-8;
+
+	# 默认存放文件的路径
+	root /home/dav;
+
+    auth_basic              realm_name;
+    # 用户密码文件存放位置
+    auth_basic_user_file    /etc/nginx/.passwords.list;
+
+    # dav 允许的操作
+    dav_methods     PUT DELETE MKCOL COPY MOVE;
+    dav_ext_methods PROPFIND OPTIONS;
+    
+    # 创建文件的默认权限
+    dav_access      user:rw group:rw all:r;
+
+    # 临时文件位置
+    client_body_temp_path   /tmp;
+    
+    # 最大上传文件限制, 0表示无限制
+    client_max_body_size    0;
+    
+    # 允许自动创建文件夹(如果有需要的话)
+    create_full_put_path    on;
+    
+    # 自动生成索引（没有显示403，但是可以下载文件）
+    autoindex on;
+}
+
+</code></pre>
+<h3 id="问题" tabindex="-1"><a class="header-anchor" href="#问题"><span>问题</span></a></h3>
+<h4 id="实现-http-和-https-复用-1-个端口的-2-种解决方式" tabindex="-1"><a class="header-anchor" href="#实现-http-和-https-复用-1-个端口的-2-种解决方式"><span>实现 http 和 https 复用 1 个端口的 2 种解决方式</span></a></h4>
+<pre><code class="language-Nginx">server {
+	# 只用一个非标准端口实现 http://example.com:3333 -&gt; https://example.com:3333
+	error_page 497 https://$host:3333$request_uri;
+	# https://$host:$server_port$request_uri;  # 这样也可以
+	# error_page 502 503 /50x.html;
+}
+</code></pre>
+<p>参考：</p>
+<ul>
+<li><a href="https://cloud.tencent.com/developer/article/2298085">Nginx 实现 http 和 https 复用 1 个端口的 2 种解决方式</a></li>
+<li><a href="https://www.cnblogs.com/jonnyan/p/12966280.html">解决 nginx 同端口强制跳转 https 配置 ssl 证书问题</a></li>
+<li><a href="https://www.v2ex.com/t/648986">关于 Nginx 配置 HTTP 跳转非 443 端口 HTTPS 的问题</a></li>
+<li><a href="https://itlanyan.com/nginx-custom-error-page/">error_page详解</a></li>
+</ul>
+<h4 id="nginx-报错：nginx-[emerg]-unknown-directive-in-/etc/nginx/confd/xxxconf122" tabindex="-1"><a class="header-anchor" href="#nginx-报错：nginx-[emerg]-unknown-directive-in-/etc/nginx/confd/xxxconf122"><span>Nginx 报错：nginx: [emerg] unknown directive “ “ in /etc/nginx/conf.d/XXX.conf:122</span></a></h4>
+<p>该问题为文本从 Windows 中拷入 Linux，空格编码不统一。使用命令查看 <code>cat -A /etc/nginx/conf.d/XXX.conf</code></p>
+<p><img src="/static/images/操作系统使用/images/image-20241205164648938.png" alt="" class="post-image"></p>
+<p>删除这些空格，重新替换为普通空格即可</p>
+<h2 id="nextcloud" tabindex="-1"><a class="header-anchor" href="#nextcloud"><span>nextcloud</span></a></h2>
+<h3 id="用-docker-安装" tabindex="-1"><a class="header-anchor" href="#用-docker-安装"><span>用 docker 安装</span></a></h3>
+<pre><code class="language-shell"># 创建一个自定义网络，并指定网段
+docker network create --subnet 172.16.7.0/24 my_network 
+# 创建nextcloud容器，并分配一个固定IP地址
+docker run -d --restart=always\
+  --name=nextcloud\
+  -p 18849:80\
+  -v /opt/nextcloud/nextcloud-data:/var/www/html\
+  --network my_network\
+  --network-alias nextcloud\
+  --ip 172.16.7.2
+  registry.cn-hangzhou.aliyuncs.com/lanhuli/nextcloud:30.0
+</code></pre>
+<p>说明：</p>
+<ul>
+<li>关于 <code>/var/ www/html</code> 目录：在个目录下，有个 data 目录存放这我们的云盘数据，config 目录有相关配置文件等。所以直接映射了整个 <code>/var/ www/html</code> 目录，方便后续操作。</li>
+<li>这里我并没有开放云服务器 18849 端口，因为后续打算使用服务器自带的 Nginx 进行反向代理，并配置 https 访问，所以不映射容器端口也行。</li>
+<li>创建一个自定义网络是为了固定容器的 IP 地址，docker 默认是按容器的启动顺序来分配随机 IP 地址的，为了保证反向代理成功，必须固定 IP，不然每次重启系统，容器的 IP 都会变化，很麻烦。</li>
+<li>查看 nextcloud 容器的内网 IP 地址：<code>docker inspect nextcloud | grep Address</code></li>
+</ul>
+<h3 id="目录结构" tabindex="-1"><a class="header-anchor" href="#目录结构"><span>目录结构</span></a></h3>
+<p><code>/var/ www/html/</code> ：nextcloud 的网站根目录，这下面有很多文件和文件夹，例如</p>
+<ul>
+<li>data：用户的数据目录，上传的文件，SQLite 的数据库文件等在这里。</li>
+<li>data/owncloud.db：默认 SQLite 的数据库文件</li>
+<li>data/appdata_：程序运行所产生的文件。例如：预览，存放预览图</li>
+<li>data/updater_：更新前系统的备份，自动清除</li>
+<li>data/nextcloud.log：日志，可清空</li>
+<li>data/your-username：上传的文件，文件历史版本，回收站等</li>
+<li>config：php 的配置文件和其他配置文件的存放目录。</li>
+<li>apps：应用商店插件安装目录，可以手动下载插件，解压到此目录下。</li>
+</ul>
+<h3 id="配置-https-访问" tabindex="-1"><a class="header-anchor" href="#配置-https-访问"><span>配置 https 访问</span></a></h3>
+<p>使用 Nginx 反向代理，并配置 https。创建一个配置文件：<code>vim /etc/nginx/conf.d/nextcloud.conf</code></p>
+<p>准备证书（pem 和 key 文件），放到服务器上，我这里放到了 <code>/opt/nextcloud/ssl_zhengshu/</code> 目录下。在 Nginx 的配置目录下新建一个配置文件，写入一下内容。</p>
+<pre><code class="language-nginx">server {
+    listen       19001 ssl;  # 服务器监听的端口
+	server_name  x.x.x.1;  # 服务器地址或绑定域名
+	
+	client_max_body_size 500M;  # 设置上传文件的大小限制
+	error_page 497 https://$host:19001$request_uri;  # 强制浏览器使用https访问。详情见 问题4
+    
+	# 设置ssl
+	# ssl证书的pem文件路径
+	ssl_certificate /opt/nextcloud/ssl_zhengshu/cert.pem;
+	# ssl证书的key文件路径
+	ssl_certificate_key /opt/nextcloud/ssl_zhengshu/private.key;
+
+    # 访问 http://x.x.x.1:19001，Nginx 转到 http://172.16.7.2 上
+    location / {
+    	# 访问 19001 端口后的所有路径都转发到 proxy_pass 配置的ip中
+		proxy_pass http://172.16.7.2;  # 这是 nextcloud 容器的内网IP地址，和端口号 【注：url地址需加上http:// 或 https://】
+		proxy_set_header HOST $host:$server_port;
+		proxy_set_header X-Real-IP $remote_addr;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+}
+</code></pre>
+<p>注意：直接复制的话 nginx 报错 unknown directive &quot; &quot;，参考： <a href="https://blog.csdn.net/Min_Chander/article/details/100659958">https://blog.csdn.net/Min_Chander/article/details/100659958</a></p>
+<h3 id="出现的问题" tabindex="-1"><a class="header-anchor" href="#出现的问题"><span>出现的问题</span></a></h3>
+<p><strong>1）通过不被信任的域名访问</strong></p>
+<p><img src="/static/images/操作系统使用/images/image-20241125181915995.png" alt="" class="post-image"></p>
+<p>找到 <code>/var/ www/html/nextcloud/config/config.php</code> 文件，修改 trusted_domains 配置代码。可以在数组后面追加，也可以直接一劳永逸。</p>
+<pre><code class="language-php">'trusted_domains' =&gt; array(
+//   0 =&gt; '127.0.0.1',
+     0 =&gt; $_SERVER['HTTP_HOST'],  // 一劳永逸
+),
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20241126212633457.png" alt="" class="post-image"></p>
+<p>参考： <a href="https://www.cnblogs.com/jsrd/p/17488223.html">https://www.cnblogs.com/jsrd/p/17488223.html</a></p>
+<p><strong>2）使用自定义的 https 证书，客户端连接报错</strong></p>
+<p><img src="/static/images/操作系统使用/images/image-20241125211021508.png" alt="" class="post-image"></p>
+<p>在 config.php 内修改一行配置，没有就添加一行（注意位置）</p>
+<pre><code class="language-php">'overwriteprotocol' =&gt; 'https',  # 改为 https
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20241126212633457.png" alt="" class="post-image"></p>
+<p><strong>3）关闭 nextcloud 自带的暴力破解防护</strong></p>
+<p>暴力破解防护默认开启，可手动关闭，参考： <a href="https://rangotec.com/blog/50.html">https://rangotec.com/blog/50.html</a></p>
+<p>在 config.php 内添加一行配置，注意添加位置</p>
+<pre><code class="language-php">'auth.bruteforce.protection.enabled' =&gt; true,
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20241126212633457.png" alt="" class="post-image"></p>
+<p>4）nextcloud 检查报错</p>
+<ul>
+<li>服务器没有配置维护时段开始时间。这意味着资源密集型日常后台作业也将在您的主要使用时间执行。我们建议将其设置为低使用率的时间，这样用户就不会受到这些繁重任务造成的负载的影响。</li>
+</ul>
+<p>解决方法：在 <code>config/config.php</code> 中，添加如下配置。值为 1 时将仅在 UTC 时间凌晨 1 点到 UTC 时间凌晨 5 点之间运行这些后台作业。</p>
+<pre><code class="language-php">'maintenance_window_start' =&gt; 1,
+</code></pre>
+<ul>
+<li>检测到一些缺失的可选索引。偶尔会添加新索引（由 Nextcloud 或已安装的应用程序添加）以提高数据库性能。</li>
+</ul>
+<p>解决方法：运行命令</p>
+<pre><code class="language-shell">docker exec -u www-data -it nextcloud php occ db:add-missing-indices
+# nextcloud 是容器的别名，也可以用容器id代替
+</code></pre>
+<ul>
+<li>上次后台作业执行运行了 6 小时前。似乎有些不对劲（定时任务修改）</li>
+</ul>
+<p>解决方法：docker 运行的定时任务需要使用宿主机的 crontab 命令执行，使用 cron 方式。</p>
+<pre><code class="language-shell">docker exec -u www-data -it nextcloud php cron.php
+</code></pre>
+<p>将上面这条命令加入宿主机的 crontab 里面，每隔 5 分钟执行一次。</p>
+<ul>
+<li>请确保将 config.php 文件中的 &quot;overwrite.cli.url&quot; 选项设置为用户主要用来访问此 Nextcloud 的 URL。</li>
+</ul>
+<p>解决方法：修改配置文件 <code>config.php</code> ，按它建议的 URL 来。</p>
+<pre><code class="language-php">'overwrite.cli.url' =&gt; 'https://x.x.x.x:8888'
+</code></pre>
+<ul>
+<li>您的实例上的某些标头设置不正确 - 未设置 <code>Strict-Transport-Security</code> HTTP 标头（应至少为 <code>15552000</code> 秒）。为了增强安全性，建议启用 HSTS。</li>
+</ul>
+<p>解决方法：我这里使用了 Nginx 反向代理，所以需要修改 Nginx 的反向代理配置文件</p>
+<pre><code class="language-Nginx">add_header Strict-Transport-Security &quot;max-age=31536000; includeSubDomains; preload&quot;;
+</code></pre>
+<p><img src="/static/images/操作系统使用/images/image-20241128231058459.png" alt="" class="post-image"></p>
+<p>5）配置商店镜像源</p>
+<p>修改 config.php 文件，添加配置</p>
+<pre><code class="language-php">'appstoreenabled' =&gt; true, // appstorre
+'appstoreurl' =&gt; 'https://www.orcy.net/ncapps/v2/',
+</code></pre>
+<h3 id="备份" tabindex="-1"><a class="header-anchor" href="#备份"><span>备份</span></a></h3>
+<p>注意：我是 docker 版本安装的，直接用的 SQLite 数据库，所以不用去导出数据库备份。</p>
+<p>只需要备份数据目录 date 文件夹，手动修改的配置文件，如 config.php 文件，宿主机的 Nginx 配置文件</p>
+<p>data 文件夹：rsync 进行备份</p>
+<p>config.php：目前配置文件所做的修改有 3 处</p>
+<pre><code class="language-php">// 解决访问不被信任的问题
+'trusted_domains' =&gt; array(
+//   0 =&gt; '127.0.0.1',
+     0 =&gt; $_SERVER['HTTP_HOST'],
+),
+
+// 客户端使用https登录报错问题
+'overwriteprotocol' =&gt; 'https',  # 改为 https
+
+// 关闭暴力破解防护
+'auth.bruteforce.protection.enabled' =&gt; true,
+</code></pre>
+<p>Nginx 配置：复制并保存配置文件即可</p>
+<h3 id="迁移或恢复" tabindex="-1"><a class="header-anchor" href="#迁移或恢复"><span>迁移或恢复</span></a></h3>
+<p>注意：我是 docker 版本安装的，直接用的 SQLite 数据库，所以不用去导出数据库备份。</p>
+<p>1）在新服务器上重新创建 nextcloud 容器，映射好目录后，启动。</p>
+<p>2）打开 web 界面，然后创建一个和之前<em><strong>一样的用户名和密码</strong></em>的管理员账号。创建好后，登录成功，然后退出。</p>
+<p>3）停止容器，删除 data 目录。然后用 <strong>rsync 命令</strong>将备份的 date 目录同步到容器映射的目录下。</p>
+<p>4）重新启动容器，然后登录即可。</p>
+<p>这样，就成功进行了服务器的迁移或恢复数据。文件的历史版本，回收站，网页的设置等都是和之前一样的，没有改变。</p>
+<p>rsync 同步命令：<code>rsync -Aax source/data/ destination/data</code></p>
+<p>因为我还使用 Nginx 进行了反向代理和配置 https 访问等，所以还需要对 Nginx 进行配置的迁移，并修改部分参数值，这个就简单了。</p>
+<p>出现的问题：</p>
+<ul>
+<li>用户名和密码都对，就是无法登录，一直跳转到登录页面：换个浏览器试试</li>
+</ul>
+<h2 id="rsync" tabindex="-1"><a class="header-anchor" href="#rsync"><span>rsync</span></a></h2>
+<p>参考： <a href="https://www.ruanyifeng.com/blog/2020/08/rsync.html">https://www.ruanyifeng.com/blog/2020/08/rsync.html</a></p>
+<p>安装：<code>apt install rsync</code></p>
+<h3 id="常用参数" tabindex="-1"><a class="header-anchor" href="#常用参数"><span>常用参数</span></a></h3>
+<ul>
+<li><strong>-a：以递归方式传输文件，并保持所有文件的属性，等同于-rlptgoD</strong></li>
+<li>-r：递归复制整个目录</li>
+<li>-l：保留软链接</li>
+<li>-p：保留文件的权限标记</li>
+<li>-t：保留文件的时间标记</li>
+<li>-g：保留文件的属组标记</li>
+<li>-o：保留文件的属主标记</li>
+<li>-D：保留设备文件及其他特殊文件</li>
+<li><strong>-v：详细模式，输出详细的处理过程</strong></li>
+<li><strong>- n：模拟命令执行的结果，并不真的执行命令</strong></li>
+<li>--exclude：同步时排除文件</li>
+<li>--delete：删除那些目标目录中有而源目录中没有的多余文件</li>
+</ul>
+<p>注意，<code>-r</code> 参数是必须的，否则 rsync 运行不会成功，<code>-a</code> 参数可以替代 <code>-r</code></p>
+<h3 id="常用实例" tabindex="-1"><a class="header-anchor" href="#常用实例"><span>常用实例</span></a></h3>
+<p>1）本地同步</p>
+<p>本地目录 <code>source</code> 同步到本地目录 <code>destination</code></p>
+<pre><code class="language-shell">rsync -a source destination
+rsync -a source1 source2 destination  # 同步两个文件夹
+</code></pre>
+<p>目标目录 <code>destination</code> 如果不存在，rsync 会自动创建。执行上面的命令后，源目录 <code>source</code> 被完整地复制到了目标目录 destination 下面，即形成了 <code>destination/source</code> 的目录结构。</p>
+<p>如果只想同步源目录 source 里面的内容到目标目录 destination，则需要在源目录后面加上斜杠。</p>
+<pre><code class="language-shell">rsync -a source/ destination
+</code></pre>
+<p>上面命令执行后，<code>source</code> 目录里面的内容，就都被复制到了 <code>destination</code> 目录里面，并不会在 <code>destination</code> 下面创建一个 <code>source</code> 子目录。</p>
+<p>2）远程同步</p>
+<p>rsync 除了支持本地两个目录之间的同步，也支持远程同步。它可以将本地内容，同步到远程服务器。</p>
+<pre><code class="language-shell">rsync -av source/ username@remote_host:destination
+</code></pre>
+<p>也可以将远程内容同步到本地。</p>
+<pre><code class="language-shell">rsync -av username@remote_host:source/ destination
+rsync -av root@192.168.1.2:/opt/mybooks/ /opt/mybook
+</code></pre>
+<p>rsync 默认使用 SSH 进行远程登录和数据传输。<em><strong>需要手动输入服务器用户密码</strong></em>。</p>
+<p>3）同步时排除某些文件</p>
+<p><code>--exclude</code>：不仅仅可以排除本地目录或文件，也可以忽略远程的文件</p>
+<pre><code class="language-shell"># 排除 src_directory 目录下的file.txt文件
+rsync -a --exclude 'file.txt' src_directory/ dst_directory/
+# 排除 dir1 目录
+rsync -a --exclude 'dir1' src_directory/ dst_directory/
+# 排除 dir1 目录下的所有文件，但是保留 dir1 目录
+rsync -a --exclude 'dir1/*' src_directory/ dst_directory/
+# 排除多个文件或目录
+rsync -a --exclude 'file1.txt' --exclude 'dir1/*' --exclude 'dir2' src_directory/ dst_directory/
+# 可以用大括号 {} 列出要排除的文件和目录并用逗号分隔
+rsync -a --exclude={'file1.txt','dir1/*','dir2'} src_directory/ dst_directory/
+# 从文件读取排除列表
+rsync -a --exclude-from='exclude-file.txt' src_directory/ dst_directory/
+# 排除所有 jpg 文件
+rsync -a --exclude '*.jpg*' src_directory/ dst_directory/
+
+# 忽略远程的文件夹
+# remote_dir 文件夹本地没有，但是远程有。使用--delete参数会将其删除。如果想保留远程的remote_dir文件夹，可以使用--exclude参数
+rsync -a --delete --exclude={'file1.txt','dir1/*','dir2','remote_dir'} src_directory/ dst_directory/
+
+</code></pre>
+<p>参考： <a href="https://www.myfreax.com/how-to-exclude-files-and-directories-with-rsync/">https://www.myfreax.com/how-to-exclude-files-and-directories-with-rsync/</a></p>
+<h3 id="免密码进行同步" tabindex="-1"><a class="header-anchor" href="#免密码进行同步"><span>免密码进行同步</span></a></h3>
+<p>简单的 rsync 操作，往往需要和用户交互，需要用户输入密码，这个对于结合应用系统使用，比如 Java 调用 linux 指令实现同步的话，就不是很方便。</p>
+<p>有两种方法：利用 ssh 的安全校验机制来传输文件，然后将 ssh 设置为免密码登录。或者将 rsync 以 daemon 的方式启动，通过配置文件设定账号密码。</p>
+<p>1）ssh 免密登录</p>
+<p>假设服务器 A 是客户端，在 A 上通过 ssh 连接服务器 B。</p>
+<p>需要在服务器 A 上执行一下命令</p>
+<pre><code class="language-shell">ssh-keygen -t rsa  # 连续敲3次回车即可。默认在用户的根目录下生成一个 .ssh 的文件夹
+</code></pre>
+<p>每个文件的作用：</p>
+<ul>
+<li>authorized_keys：存放远程免密登录的公钥,主要通过这个文件记录多台机器的公钥。</li>
+<li>id_rsa：生成的私钥文件</li>
+<li>id_rsa.pub：生成的公钥文件</li>
+<li>known_hosts：已知的主机公钥清单</li>
+</ul>
+<p>然后上传公钥到目标服务器 B（ip 地址：192.168.1.100）</p>
+<pre><code class="language-shell">ssh-copy-id -i ~/.ssh/id_rsa.pub root@192.168.1.100 # 注意B的登录用户名
+</code></pre>
+<p>然后输入服务器 B 的 root 密码即可。</p>
+<p>测试：在服务器 A 直接 ssh 连接服务器 B， <code>ssh root@192.168.1.100 </code></p>
+<p>参考： <a href="https://www.cnblogs.com/hanwen1014/p/9048717.html">https://www.cnblogs.com/hanwen1014/p/9048717.html</a></p>
+<p>2）以 daemon 的方式启动</p>
+<p>参考： <a href="https://www.cnblogs.com/shihuc/p/5628893.html">https://www.cnblogs.com/shihuc/p/5628893.html</a></p>
+<p>坚果云同步案例</p>
+<pre><code class="language-shell"># 笔记存放在目录 /opt/坚果云笔记
+rsync -a --exclude={'.obsidian','.trash','.stignore','.stfolder'} /srv/share/坚果云笔记 root@8.140.21.107:/opt
+
+# 同步小说
+rsync -a /srv/share/komga/data/小说完 root@8.140.21.107:/opt/webdav/moon_reader
+# 同步小说，同时删除本地目录里面没有，但是远程目录里有的文件。就是远程目录多的文件要删除掉
+rsync -a --delete /srv/share/komga/data/小说完 root@8.140.21.107:/opt/webdav/moon_reader
+</code></pre>
+<h2 id="ufw" tabindex="-1"><a class="header-anchor" href="#ufw"><span>ufw</span></a></h2>
+<p>安装：<code>sudo apt install ufw</code></p>
+<p>安装好后，默认未启用。可以用 <code>sudo ufw status</code> 查看状态（不要用 systemctl 命令操作，没有效果）</p>
+<pre><code class="language-shell">sudo ufw status   # 查看状态
+sudo ufw enable   # 启用防火墙
+sudo ufw disable  # 禁用防火墙
+sudo ufw reset    # 重置配置，恢复到初始状态
+sudo ufw status verbose  # 查看配置的规则
+</code></pre>
+<p>配置</p>
+<pre><code class="language-shell">sudo ufw allow ssh  # 允许 SSH 连接
+sudo ufw allow ssh comment &quot;ssh服务使用&quot;  # comment 参数可以添加备注 
+sudo ufw allow 22   # 通过指定端口号来允许 SSH 连接（默认端口为22）
+sudo ufw deny ssh   # 拒绝 SSH 连接
+sudo ufw deny 22    # 通过端口号拒绝
+</code></pre>
+<p>删除配置</p>
+<pre><code class="language-shell"># 按规则号删除
+sudo ufw status numbered  # 查看规则编号
+sudo ufw delete 4  # 删除规则编号为4的规则
+
+# 按规则来删除
+sudo ufw delete allow 8080  # 删除打开8080端口的规则
+</code></pre>
+<p>参考：</p>
+<ul>
+<li><a href="https://developer.aliyun.com/article/1625927">https://developer.aliyun.com/article/1625927</a></li>
+<li><a href="https://blog.fjy.zone/archives/linux-ufw">https://blog.fjy.zone/archives/linux-ufw</a></li>
+</ul>
+<h2 id="rsyslog-日志服务器搭建" tabindex="-1"><a class="header-anchor" href="#rsyslog-日志服务器搭建"><span>rsyslog 日志服务器搭建</span></a></h2>
+<p>安装：<code>apt install rsyslog</code></p>
+<p>查看版本：<code>rsyslogd -v</code></p>
+<p>编辑配置文件 <code>/etc/rsyslog.conf</code></p>
+<pre><code class="language-shell"># 加载必要模块
+module(load=&quot;imuxsock&quot;)   # 本地日志支持
+module(load=&quot;imudp&quot;)      # UDP 接收
+module(load=&quot;imtcp&quot;)      # TCP 接收
+
+# 输入配置：允许接收远程日志
+input(type=&quot;imudp&quot; port=&quot;514&quot; ruleset=&quot;remote&quot;)
+input(type=&quot;imtcp&quot; port=&quot;514&quot; ruleset=&quot;remote&quot;)
+
+# 定义日志存储规则集
+ruleset(name=&quot;remote&quot;) {
+    # 按来源 IP 分目录存储（模板定义）
+    $template RemoteLogDir, &quot;/var/log/remote/%fromhost-ip%/%$YEAR%-%$MONTH%-%$DAY%.log&quot;
+    
+    # 过滤非本地日志并存储
+    if ($fromhost-ip != '127.0.0.1') then {
+        action(
+            type=&quot;omfile&quot;
+            dynaFile=&quot;RemoteLogDir&quot;
+            dirCreateMode=&quot;0755&quot;
+            FileCreateMode=&quot;0644&quot;
+        )
+        stop  # 停止后续处理
+    }
+}
+
+# 本地日志单独存储（可选）
+$template LocalLogDir, &quot;/var/log/local/%programname%/%$YEAR%-%$MONTH%-%$DAY%.log&quot;
+if ($fromhost-ip == '127.0.0.1') then ?LocalLogDir
+</code></pre>
+<p>检查配置语法是否证券</p>
+<pre><code class="language-shell">sudo rsyslogd -N1 -f /etc/rsyslog.conf
+# 无输出表示配置正确，否则显示错误信息
+</code></pre>
+<p>重启服务使配置生效： <code>sudo systemctl restart rsyslog</code></p>
+<p>测试配置</p>
+<pre><code class="language-shell"># 从另一台设备发送测试日志（替换 IP 为 Rsyslog 服务器地址）
+logger -n 192.168.1.100 -P 514 -T &quot;Test message from remote device&quot;
+
+# 查看存储的日志文件
+ls /var/log/remote/192.168.1.50/  # 应看到按日期命名的日志文件
+tail /var/log/remote/192.168.1.50/2024-07-15.log
+</code></pre>
+<p>目录结构</p>
+<pre><code class="language-text">/var/log/remote/
+├── 192.168.1.50/
+│   ├── 2024-07-15.log
+│   └── 2024-07-16.log
+└── 192.168.1.60/
+    ├── 2024-07-15.log
+    └── 2024-07-16.log
+</code></pre>
+<h2 id="阿里云-oss-存储桶访问" tabindex="-1"><a class="header-anchor" href="#阿里云-oss-存储桶访问"><span>阿里云 OSS 存储桶访问</span></a></h2>
+<p>Python 环境</p>
+<pre><code class="language-shell">apt install python3.9  # 安装Python环境
+apt install python-dev  # 安装python-devel包
+pip install oss2  # 安装SDK
+pip install flask  # 
+</code></pre>
+<p>参考： <a href="https://help.aliyun.com/zh/oss/developer-reference/installation-14">https://help.aliyun.com/zh/oss/developer-reference/installation-14</a></p>
+<pre><code class="language-shell">export OSS_ACCESS_KEY_ID=your_access_key_id
+export OSS_ACCESS_KEY_SECRET=your_access_key_secret
+
+export OSS_ACCESS_KEY_ID=Lxxxxxxxxxxx
+export OSS_ACCESS_KEY_SECRET=4cxxxxxxxxxxxx
+bucket_name = 'lanhuli-file'  # 替换为你的 Bucket 名称
+region = 'oss-cn-hongkong.aliyuncs.com'        # 替换为你的 Region
+</code></pre>
+<p>alpine</p>
+<pre><code class="language-shell"># 先升级
+/usr/local/bin/python -m pip install --upgrade pip
+apk update &amp;&amp; apk add python3-dev gcc libc-dev
+apk add libffi-dev
+</code></pre>
+<pre><code class="language-shell"># 替换为你的实际值
+ACCESS_KEY_ID=&quot;your-access-key-id&quot;
+ACCESS_KEY_SECRET=&quot;your-access-key-secret&quot;
+BUCKET_NAME=&quot;your-bucket&quot;
+OSS_ENDPOINT=&quot;oss-cn-hangzhou.aliyuncs.com&quot;
+DATE=$(date -u +&quot;%a, %d %b %Y %H:%M:%S GMT&quot;)
+
+# 构造 CanonicalizedResource
+CANONICALIZED_RESOURCE=&quot;/${BUCKET_NAME}/&quot;
+
+# 构造签名字符串
+STRING_TO_SIGN=&quot;GET\n\n\n${DATE}\n${CANONICALIZED_RESOURCE}&quot;
+
+# 生成签名（需要安装 openssl）
+SIGNATURE=$(echo -en &quot;$STRING_TO_SIGN&quot; | openssl sha1 -hmac &quot;$ACCESS_KEY_SECRET&quot; -binary | base64)
+
+# 发送请求
+curl -v &quot;https://lanhuli-file.oss-cn-hongkong.aliyuncs.com/&quot; \
+  -H &quot;Authorization: OSS Lxxxxxxxxxxxx72:&quot; \
+  -H &quot;Date: $DATE&quot;
+</code></pre>
+<pre><code class="language-shell">// 测试 OSS 配置的极简 Demo (可直接在 Workers 运行)
+export default {
+  async fetch(request, env) {
+    try {
+      // ==================== 配置区域 ====================
+      const ACCESS_KEY_ID = env.ACCESS_KEY_ID;     // 从环境变量读取
+      const ACCESS_KEY_SECRET = env.ACCESS_KEY_SECRET;
+      const BUCKET_NAME = env.BUCKET_NAME || &quot;lanhuli-file&quot;;  // 默认桶名
+      const OSS_ENDPOINT = &quot;oss-cn-hongkong.aliyuncs.com&quot;;   // 替换为你的 Region
+      // =================================================
+
+      // 生成签名（精简版，仅用于测试）
+      async function signRequest() {
+        const now = new Date().toUTCString();
+        const stringToSign = `GET\n\n\n${now}\n/${BUCKET_NAME}/`;
+        const encoder = new TextEncoder();
+        const secretKey = encoder.encode(ACCESS_KEY_SECRET);
+        const signature = await crypto.subtle.sign(
+          'HMAC',
+          await crypto.subtle.importKey('raw', secretKey, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']),
+          encoder.encode(stringToSign)
+        );
+        return `OSS ${ACCESS_KEY_ID}:${btoa(String.fromCharCode(...new Uint8Array(signature))}`;
+      }
+
+      // 发起测试请求（列出最多1个对象）
+      const signature = await signRequest();
+      const testUrl = `https://${BUCKET_NAME}.${OSS_ENDPOINT}/?max-keys=1`;
+      const response = await fetch(testUrl, {
+        headers: {
+          'Authorization': signature,
+          'Date': new Date().toUTCString(),
+          'Host': `${BUCKET_NAME}.${OSS_ENDPOINT}`
+        }
+      });
+
+      // 解析响应
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`OSS 响应异常: HTTP ${response.status} - ${errorText}`);
+      }
+
+      // 返回测试结果
+      return new Response(`
+        ✅ OSS 配置测试通过！
+        --------------------------
+        Bucket: ${BUCKET_NAME}
+        Endpoint: ${OSS_ENDPOINT}
+        请求URL: ${testUrl}
+      `, { headers: { 'Content-Type': 'text/plain' } });
+
+    } catch (err) {
+      // 返回详细错误信息
+      return new Response(`
+        ❌ OSS 配置测试失败
+        --------------------------
+        错误信息: ${err.message}
+        
+        排查步骤:
+        1. 检查 AccessKey 是否有 oss:ListObjects 权限
+        2. 确认 Bucket 名称和 Region 正确
+        3. 确保 Bucket 存在且未设置为私有
+      `, { headers: { 'Content-Type': 'text/plain' } });
+    }
+  }
+};
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#filebrowser" class="toc-link">filebrowser</a></li><li class="toc-item toc-level-2"><a href="#mariadb" class="toc-link">MariaDB</a></li><li class="toc-item toc-level-2"><a href="#nginx" class="toc-link">Nginx</a></li><ul><li class="toc-item toc-level-3"><a href="#php-相关配置" class="toc-link">php 相关配置</a></li><li class="toc-item toc-level-3"><a href="#反向代理配置" class="toc-link">反向代理配置</a></li><li class="toc-item toc-level-3"><a href="#ssl-配置" class="toc-link">ssl 配置</a></li><li class="toc-item toc-level-3"><a href="#basic-认证配置" class="toc-link">basic 认证配置</a></li><li class="toc-item toc-level-3"><a href="#webdav-服务" class="toc-link">webdav 服务</a></li><li class="toc-item toc-level-3"><a href="#问题" class="toc-link">问题</a></li><ul><li class="toc-item toc-level-4"><a href="#实现-http-和-https-复用-1-个端口的-2-种解决方式" class="toc-link">实现 http 和 https 复用 1 个端口的 2 种解决方式</a></li><li class="toc-item toc-level-4"><a href="#nginx-报错：nginx-[emerg]-unknown-directive-in-/etc/nginx/confd/xxxconf122" class="toc-link">Nginx 报错：nginx: [emerg] unknown directive “ “ in /etc/nginx/conf.d/XXX.conf:122</a></li></ul></ul><li class="toc-item toc-level-2"><a href="#nextcloud" class="toc-link">nextcloud</a></li><ul><li class="toc-item toc-level-3"><a href="#用-docker-安装" class="toc-link">用 docker 安装</a></li><li class="toc-item toc-level-3"><a href="#目录结构" class="toc-link">目录结构</a></li><li class="toc-item toc-level-3"><a href="#配置-https-访问" class="toc-link">配置 https 访问</a></li><li class="toc-item toc-level-3"><a href="#出现的问题" class="toc-link">出现的问题</a></li><li class="toc-item toc-level-3"><a href="#备份" class="toc-link">备份</a></li><li class="toc-item toc-level-3"><a href="#迁移或恢复" class="toc-link">迁移或恢复</a></li></ul><li class="toc-item toc-level-2"><a href="#rsync" class="toc-link">rsync</a></li><ul><li class="toc-item toc-level-3"><a href="#常用参数" class="toc-link">常用参数</a></li><li class="toc-item toc-level-3"><a href="#常用实例" class="toc-link">常用实例</a></li><li class="toc-item toc-level-3"><a href="#免密码进行同步" class="toc-link">免密码进行同步</a></li></ul><li class="toc-item toc-level-2"><a href="#ufw" class="toc-link">ufw</a></li><li class="toc-item toc-level-2"><a href="#rsyslog-日志服务器搭建" class="toc-link">rsyslog 日志服务器搭建</a></li><li class="toc-item toc-level-2"><a href="#阿里云-oss-存储桶访问" class="toc-link">阿里云 OSS 存储桶访问</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

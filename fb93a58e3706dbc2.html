@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        BurpSuite使用 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                BurpSuite使用
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年3月30日</span>
+                <span style="margin-left: 15px;">📂 分类: 安全工具使用</span>
+            </div>
+
+            <article class="article-content">
+                <h2 id="破解安装" tabindex="-1"><a class="header-anchor" href="#破解安装"><span>破解安装</span></a></h2>
+<p>项目地址： <a href="https://github.com/WankkoRee/BurpLoaderKeygenCnF">https://github.com/WankkoRee/BurpLoaderKeygenCnF</a></p>
+<p><strong>burp 对 java 版本的变化</strong>：2020.4 版本将不在支持 java 8；2022.12 以后的版本需要 Java 17 或更高版本才能运行</p>
+<p>启动失败原因</p>
+<p>1）burp 版本太高，需要高版本 java 才能运行。尽量使用低版本的 burp</p>
+<p>2）版本没问题，但是双击还是打不开，需要用命令行才能打开。解决方法是修改注册表 <code>计算机\HKEY_CLASSES_ROOT\Applications\javaw.exe\shell\open\command</code>  需要加个==-jar==参数。<em>注意，如果没有的话，就找到安装的 Java 文件夹里的 javaw. exe 文件运行一下，或随便找个 xxx. jar 文件运行一下。再展开注册表就行了。</em></p>
+<p><img src="/static/images/安全工具使用/images/image-20230601233126650.png" alt="" class="post-image"></p>
+<p>参考： <a href="https://www.cnblogs.com/sungong1987/p/9310161.html">https://www.cnblogs.com/sungong1987/p/9310161.html</a></p>
+<p>burpsuite 的 repeater 的 render 不显示或显示不全</p>
+<p>mac 上有这个问题，换 burp 版本可以解决，在 mac 上，2022.2.4 版本可以正常使用</p>
+<h2 id="burpsuite-插件" tabindex="-1"><a class="header-anchor" href="#burpsuite-插件"><span>BurpSuite 插件</span></a></h2>
+<p>下载对应 jar 包</p>
+<p>Jython： <a href="https://www.jython.org/download.html">https://www.jython.org/download.html</a></p>
+<p>注意：加载路径不要有中文</p>
+<h3 id="apikit" tabindex="-1"><a class="header-anchor" href="#apikit"><span>APIKit</span></a></h3>
+<p>可以==主动/被动==扫描发现应用泄露的 <code>API文档</code>，并将 <code>API文档</code> 解析成 <code>BurpSuite</code> 中的数据包用于<strong>API 安全测试</strong></p>
+<p>项目地址： <a href="https://github.com/API-Security/APIKit">https://github.com/API-Security/APIKit</a></p>
+<h3 id="burpfakeip" tabindex="-1"><a class="header-anchor" href="#burpfakeip"><span>burpFakeIP</span></a></h3>
+<p>项目地址： <a href="https://github.com/TheKingOfDuck/burpFakeIP">https://github.com/TheKingOfDuck/burpFakeIP</a></p>
+<p>服务端配置错误情况下用于伪造 ip 地址进行测试的 Burp Suite 插件</p>
+<h3 id="burpfastjsonscan" tabindex="-1"><a class="header-anchor" href="#burpfastjsonscan"><span>BurpFastJsonScan</span></a></h3>
+<p>一款基于 BurpSuite 的==被动式 FastJson 检测插件==： <a href="https://github.com/pmiaowu/BurpShiroPassiveScan/">https://github.com/pmiaowu/BurpShiroPassiveScan/</a></p>
+<h3 id="burpshiropassivescan" tabindex="-1"><a class="header-anchor" href="#burpshiropassivescan"><span>BurpShiroPassiveScan</span></a></h3>
+<p>一款基于 BurpSuite 的==被动式 shiro 检测插件==： <a href="https://github.com/pmiaowu/BurpShiroPassiveScan/">https://github.com/pmiaowu/BurpShiroPassiveScan/</a></p>
+<pre><code>嫌弃内置key不够多,可以这样
+
+打开: ./BurpShiroPassiveScan/resources/config.yml
+找到: application.shiroCipherKeyExtension.config.payloads
+
+然后在后面添加新key即可
+
+注: 修改了配置,记得重新加载插件,这样才会生效
+</code></pre>
+<h3 id="hae" tabindex="-1"><a class="header-anchor" href="#hae"><span>Hae</span></a></h3>
+<p>规则库：星球有或者云盘</p>
+<p>注意：新版本不支持自定义配置文件，只能把自己的配置文件放到 <code>C:\Users\当前用户\.config\HaE</code> 目录下。</p>
+<h3 id="routevulscan" tabindex="-1"><a class="header-anchor" href="#routevulscan"><span>RouteVulScan</span></a></h3>
+<p>项目地址： <a href="https://github.com/F6JO/RouteVulScan">https://github.com/F6JO/RouteVulScan</a></p>
+<p>RouteVulScan 是使用 java 语言基于 burpsuite api 开发的可以递归检测脆弱路径的 burp 插件。==被动扫描==</p>
+<h3 id="turboin-truder" tabindex="-1"><a class="header-anchor" href="#turboin-truder"><span>TurboIn-truder</span></a></h3>
+<p>项目地址： <a href="https://github.com/PortSwigger/turbo-intruder">https://github.com/PortSwigger/turbo-intruder</a></p>
+<pre><code>host:192.168.3.1
+x-req:%s          # 在host下面添加
+</code></pre>
+<h2 id="使用问题" tabindex="-1"><a class="header-anchor" href="#使用问题"><span>使用问题</span></a></h2>
+<h3 id="笔记本光标偏移问题" tabindex="-1"><a class="header-anchor" href="#笔记本光标偏移问题"><span>笔记本光标偏移问题</span></a></h3>
+<p>屏幕分辨率的问题，缩放比为 100%就不会出现这种情况。或者在 java 的安装目录下找到 bin 目录，找到 javaw. exe, 右键属性，再选择兼容性，更改高 DPI 设置，改为系统（增强），一路确定即可。</p>
+<p><img src="/static/images/安全工具使用/images/image-20230604000016849.png" alt="" class="post-image"></p>
+<h3 id="返回包中文显示方块" tabindex="-1"><a class="header-anchor" href="#返回包中文显示方块"><span>返回包中文显示方块</span></a></h3>
+<p>修改字体样式和大小，然后选择 UTF-8 编码（也可以试试 GBK）</p>
+<p><img src="/static/images/安全工具使用/images/image-20230203203435105.png" alt="" class="post-image"></p>
+<h3 id="抓不到本地数据包" tabindex="-1"><a class="header-anchor" href="#抓不到本地数据包"><span>抓不到本地数据包</span></a></h3>
+<p>访问 <code>127.0.0.1</code> 地址但是 burp 抓不到数据包，其他网站没问题，只有本地出现这个问题。</p>
+<p>使用本地 ip 地址进行访问。例如主机的 ip 地址是 <code>192.168.31.210</code>，将 proxy 的代理设置为 <code>192.168.31.210:8080</code> 代理，burp 的选项也改为 <code>192.168.31.210:8080</code> 然后使用 <code>192.168.31.210</code> 进行访问网站，就可以抓到包了。</p>
+<p><img src="/static/images/安全工具使用/images/image-20230602084852610.png" alt="" class="post-image"></p>
+<h2 id="intruder-模块" tabindex="-1"><a class="header-anchor" href="#intruder-模块"><span>Intruder 模块</span></a></h2>
+<p>参考：<a href="https://blog.csdn.net/weixin_44037296/article/details/102781785">Burp Suite中Intruder模块的使用详解</a></p>
+<p>Settings</p>
+<p><img src="/static/images/安全工具使用/images/image-20230215154935433.png" alt="" class="post-image"></p>
+<h3 id="payload-sets" tabindex="-1"><a class="header-anchor" href="#payload-sets"><span>Payload Sets</span></a></h3>
+<p>Payload type</p>
+<p><strong>Simple list：简单字典</strong></p>
+<p>Runtime file：运行文件</p>
+<p>Custom iterator：自定义迭代器</p>
+<p>Character substitution：字符替换</p>
+<p>Recursive grep：递归查找</p>
+<p>Illegal unicode：非法字符</p>
+<p>Character blocks：字符块</p>
+<p><strong>Numbers：数字组合</strong></p>
+<p>Dates：日期组合</p>
+<p><strong>Brute forcer：暴力破解</strong></p>
+<p><strong>Null payloads：空 payload</strong></p>
+<p>Username generato：用户名生成</p>
+<p>copy other payload：复制其他 payload</p>
+<h3 id="payload-processing" tabindex="-1"><a class="header-anchor" href="#payload-processing"><span>Payload processing</span></a></h3>
+<p>注意：规则顺序有时不能乱。例如爆破 MD 5 大写时，要先选择 MD 5 加密，在选择大写转换操作。</p>
+<p>Modify case：payload 进行大小写操作</p>
+<ul>
+<li>
+<p>To lower case：转为小写</p>
+</li>
+<li>
+<p>To upper case：转为大写</p>
+</li>
+<li>
+<p>To Propername</p>
+</li>
+<li>
+<p>To ProperName</p>
+</li>
+</ul>
+<p>BurpSuite 使用技巧</p>
+<p>显示特定的网址数据包，添加高亮标注。</p>
+<h2 id="浏览器插件" tabindex="-1"><a class="header-anchor" href="#浏览器插件"><span>浏览器插件</span></a></h2>
+<p>X-Forwarded-For Header</p>
+<p>FindSomething</p>
+<p>ModHeader</p>
+<p>Wappalyzer</p>
+<p>githack</p>
+<h2 id="turbo-插件使用方法" tabindex="-1"><a class="header-anchor" href="#turbo-插件使用方法"><span>Turbo 插件使用方法</span></a></h2>
+<p>参考： <a href="https://blog.csdn.net/ma963852/article/details/129585309">https://blog.csdn.net/ma963852/article/details/129585309</a></p>
+<p>其实 %s 是插入的 payload</p>
+<p>Reqs: 请求数</p>
+<p>Queued: 0</p>
+<p>Duration: 使用时间</p>
+<p>RPS: 每秒请求数</p>
+<p>Connections: 30 | Retries: 0  Fails: 0 | Next: null Completed</p>
+<p>响应包可以自定义过滤展示： <a href="https://github.com/PortSwigger/turbo-intruder/blob/master/decorators.md">https://github.com/PortSwigger/turbo-intruder/blob/master/decorators.md</a></p>
+<p>1、并发测试</p>
+<p>使用脚本 <code>race.py</code>。默认显示全部响应包</p>
+<p>使用方式：在 Host 字段下添加 <strong>x-req:%s</strong> ,这是固定格式，必须有。</p>
+<p>注意：<strong>默认并发 30 次</strong></p>
+<p>2、自定义 payload</p>
+<p>使用脚本 <code>basic.py</code> 或者 <code>default.py</code></p>
+<p>在请求包的需要替换的字段附近添加 <code>%s</code>,然后设置 payload 字典。默认显示不是 404 的响应包</p>
+<p><img src="/static/images/安全工具使用/images/image-20230706191507878.png" alt="" class="post-image"></p>
+<p>可以适当修改 concurrentConnections 的值</p>
+<h2 id="burp-生成-poc-验证-csrf" tabindex="-1"><a class="header-anchor" href="#burp-生成-poc-验证-csrf"><span>burp 生成 POC 验证 CSRF</span></a></h2>
+<p>pikachu 靶场，CSRF-get ，登录后修改个人信息，抓取数据包</p>
+<p><img src="/static/images/安全工具使用/images/image-20230706203226934.png" alt="" class="post-image"></p>
+<p>在弹出的 CSRF Poc generater 页面，点击&quot;Test in browser—&gt;Copy&quot;，复制生成的 URL</p>
+<p><img src="/static/images/安全工具使用/images/image-20230706203448637.png" alt="" class="post-image"></p>
+<p>在另一个浏览器打开这个网址（需要连接 burp 代理才能访问这个链接），登录另一个账户，然后点击这个链接的 submit request 按钮，即可触发</p>
+<h2 id="分组并发功能" tabindex="-1"><a class="header-anchor" href="#分组并发功能"><span>分组并发功能</span></a></h2>
+<p>右键创建分组</p>
+<p><img src="/static/images/安全工具使用/images/image-20250310205720326.png" alt="" class="post-image"></p>
+<p>选择要添加进去的数据包</p>
+<p><img src="/static/images/安全工具使用/images/image-20250310205857727.png" alt="" class="post-image"></p>
+<p>然后选中这个分组，在 send 处，下拉菜单选择最后一个</p>
+<p><img src="/static/images/安全工具使用/images/image-20250310210021155.png" alt="" class="post-image"></p>
+<h2 id="burpsuite-抓取-python-脚本发出的-http/https-请求包" tabindex="-1"><a class="header-anchor" href="#burpsuite-抓取-python-脚本发出的-http/https-请求包"><span>burpsuite 抓取 Python 脚本发出的 http/https 请求包</span></a></h2>
+<p>写 Python 脚本的时候，使用 requests 的库发出的请求无法看见，调试的时候比较困难，可以将脚本发出的请求发送到不让拍当中，便于查看。</p>
+<pre><code class="language-shell">import requests  
+# 代理服务器
+proxies = {&quot;http&quot;: &quot;http://127.0.0.1:8080&quot;, &quot;https&quot;: &quot;http://127.0.0.1:8080&quot;}  
+# 忽视ssl证书告警，新版requests库需要
+requests.packages.urllib3.disable_warnings()  
+r = requests.get(&quot;https://www.baidu.com/&quot;, proxies=proxies, verify=False)  
+print(r.text)
+</code></pre>
+<p>问题：抓取 http 请求没问题，抓取 https 要么报错，要么抓取不到</p>
+<p>换了一个 burp 版本（2022.11.4），新版本不行，需要老版本</p>
+<p>换版本也不行，可能是 Python 版本或库版本的问题</p>
+<h2 id="使用-proxifierburp-抓包" tabindex="-1"><a class="header-anchor" href="#使用-proxifierburp-抓包"><span>使用 Proxifier+burp 抓包</span></a></h2>
+<p>抓取 PC 主机 exe 的数据包或者小程序的数据包。下载地址： <a href="https://lanhuli.lanzoul.com/idWeW2s6851g">Proxifier_俄罗斯破解版</a></p>
+<p>1、安装 burp 证书</p>
+<p>第一种方式：</p>
+<p>下载证书后，双击安装</p>
+<p><img src="/static/images/安全工具使用/images/image-20250330223827894.png" alt="" class="post-image"></p>
+<p>注意，要选择<strong>受信任的根证书颁发机构</strong></p>
+<p><img src="/static/images/安全工具使用/images/image-20250330224034453.png" alt="" class="post-image"></p>
+<p>点击确定，点击下一步，导入成功</p>
+<p><img src="/static/images/安全工具使用/images/image-20250330224129017.png" alt="" class="post-image"></p>
+<p>第二种方式：</p>
+<p>Win+R运行输入 <code>certmgr.msc</code>，找到“受信任的根证书颁发机构”证书右键-&gt;所有任务-&gt;导入-&gt;把刚下载的 cacert.der 导入进去，选择“所有文件(<em>.</em>)”。</p>
+<p><img src="/static/images/安全工具使用/images/image-20250330224307715.png" alt="" class="post-image"></p>
+<p>2、配置 Proxifier</p>
+<p>设置Proxifier，Profile-&gt;Proxy Servers...-&gt;Add添加一个HTTPS代理，填入Burpsuite监听的IP地址和端口即可。</p>
+<p><img src="/static/images/安全工具使用/images/image-20250330224552602.png" alt="" class="post-image"></p>
+<p>之后我们再配置下代理规则，Profile-&gt;Proxification Rules...-&gt;Add添加一条规则。</p>
+<p><img src="/static/images/安全工具使用/images/image-20250330224806987.png" alt="" class="post-image"></p>
+<p>参考：</p>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#破解安装" class="toc-link">破解安装</a></li><li class="toc-item toc-level-2"><a href="#burpsuite-插件" class="toc-link">BurpSuite 插件</a></li><ul><li class="toc-item toc-level-3"><a href="#apikit" class="toc-link">APIKit</a></li><li class="toc-item toc-level-3"><a href="#burpfakeip" class="toc-link">burpFakeIP</a></li><li class="toc-item toc-level-3"><a href="#burpfastjsonscan" class="toc-link">BurpFastJsonScan</a></li><li class="toc-item toc-level-3"><a href="#burpshiropassivescan" class="toc-link">BurpShiroPassiveScan</a></li><li class="toc-item toc-level-3"><a href="#hae" class="toc-link">Hae</a></li><li class="toc-item toc-level-3"><a href="#routevulscan" class="toc-link">RouteVulScan</a></li><li class="toc-item toc-level-3"><a href="#turboin-truder" class="toc-link">TurboIn-truder</a></li></ul><li class="toc-item toc-level-2"><a href="#使用问题" class="toc-link">使用问题</a></li><ul><li class="toc-item toc-level-3"><a href="#笔记本光标偏移问题" class="toc-link">笔记本光标偏移问题</a></li><li class="toc-item toc-level-3"><a href="#返回包中文显示方块" class="toc-link">返回包中文显示方块</a></li><li class="toc-item toc-level-3"><a href="#抓不到本地数据包" class="toc-link">抓不到本地数据包</a></li></ul><li class="toc-item toc-level-2"><a href="#intruder-模块" class="toc-link">Intruder 模块</a></li><ul><li class="toc-item toc-level-3"><a href="#payload-sets" class="toc-link">Payload Sets</a></li><li class="toc-item toc-level-3"><a href="#payload-processing" class="toc-link">Payload processing</a></li></ul><li class="toc-item toc-level-2"><a href="#浏览器插件" class="toc-link">浏览器插件</a></li><li class="toc-item toc-level-2"><a href="#turbo-插件使用方法" class="toc-link">Turbo 插件使用方法</a></li><li class="toc-item toc-level-2"><a href="#burp-生成-poc-验证-csrf" class="toc-link">burp 生成 POC 验证 CSRF</a></li><li class="toc-item toc-level-2"><a href="#分组并发功能" class="toc-link">分组并发功能</a></li><li class="toc-item toc-level-2"><a href="#burpsuite-抓取-python-脚本发出的-http/https-请求包" class="toc-link">burpsuite 抓取 Python 脚本发出的 http/https 请求包</a></li><li class="toc-item toc-level-2"><a href="#使用-proxifierburp-抓包" class="toc-link">使用 Proxifier+burp 抓包</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

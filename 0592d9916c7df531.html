@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        华为交换机命令 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                华为交换机命令
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年8月13日</span>
+                <span style="margin-left: 15px;">📂 分类: 路由与交换</span>
+            </div>
+
+            <article class="article-content">
+                <p>ensp 中华为设备关闭弹出日志信息干扰：<code>undo info-center enable</code></p>
+<h2 id="简单命令" tabindex="-1"><a class="header-anchor" href="#简单命令"><span>简单命令</span></a></h2>
+<pre><code class="language-shell">shutdown  # 关闭接口
+undo shutdown # 激活接口
+
+display current-configuration     # 查看当前的配置（内存中）
+display saved-configuration      # 查看保存的配置（Flash 中）
+
+
+
+description from hexin to menkou  # 添加接口描述信息（进入接口视图下）
+</code></pre>
+<p>vlan 添加描述信息</p>
+<pre><code class="language-shell">&lt;Huawei&gt; system-view
+[Huawei] vlan 10
+[Huawei-vlan10] description Sales-Department
+[Huawei-vlan10] quit
+</code></pre>
+<p>loopback 接口</p>
+<p>特点：接口创建后将一直保持UP状态，并具有环回特性。可以配置掩码为全1的IP地址。</p>
+<p>主要应用：作为一台路由器的管理地址、用作Router ID 等</p>
+<pre><code class="language-shell">system-view  # 进入系统视图
+interface loopback loopback-number  # 创建并进入Loopback接口
+ip address ip-address { _mask_ | mask-length } [ sub ]  # 配置Loopback接口的IP地址
+display interface loopback [ loopback-number ]  # 查看Loopback接口的状态信息
+</code></pre>
+<p>时间设置</p>
+<pre><code class="language-shell"># 查看时间信息
+display clock  # 缺省情况下，设备采用UTC（Universal Time Coordinated）时区，时区名称默认值“DefaultZoneName”。
+# 清除当前时区
+undo clock timezone
+# 设置时区信息。可以按问号查看帮助信息。
+clock timezone beijing minus 08:00:00  # 其中，beijing：这是任意字符。add：为加。minus：为减。08:00:00：固定格式
+# 设置当前日期时间
+clock datetime 14:16:20 2022-12-24  # 格式固定。可查看帮助信息。
+</code></pre>
+<p>演示：查看时间信息——清除当前时区——设置时区——随便设置日期时间</p>
+<p><img src="/static/images/路由与交换/images/image-20241019231006442.png" alt="" class="post-image"></p>
+<p>端口信息查看</p>
+<p>信息含义： <a href="https://support.huawei.com/enterprise/zh/doc/EDOC1100064380/e51dee46">https://support.huawei.com/enterprise/zh/doc/EDOC1100064380/e51dee46</a></p>
+<p>光模块查看</p>
+<p>参考： <a href="https://support.huawei.com/enterprise/zh/doc/EDOC1100127136/94ef2802">https://support.huawei.com/enterprise/zh/doc/EDOC1100127136/94ef2802</a></p>
+<p>端口批量操作</p>
+<p>端口批量修改为 access</p>
+<p>参考： <a href="https://support.huawei.com/enterprise/zh/knowledge/EKB1000029447">https://support.huawei.com/enterprise/zh/knowledge/EKB1000029447</a></p>
+<pre><code class="language-shell">配置临时端口组
+  
+# 配置接口GE1/0/9至GE1/0/15加入到临时端口组(使用port-group group-member命令)。  
+&lt;HUAWEI&gt; system-view  
+[HUAWEI] port-group group-member gigabitethernet 1/0/9 to gigabitethernet 1/0/15  
+[HUAWEI-port-group]
+
+
+配置永久端口组
+  
+# 配置接口GE1/0/1至GE1/0/8加入到永久端口组portgroup1（使用port-group命令）。  
+&lt;HUAWEI&gt; system-view  
+[HUAWEI] port-group portgroup1  
+[HUAWEI-port-group-portgroup1] group-member gigabitethernet 1/0/1 to gigabitethernet 1/0/8
+</code></pre>
+<pre><code class="language-shell">在VLAN视图下批量将接口加入VLAN
+
+&lt;HUAWEI&gt; system-view
+[HUAWEI] vlan 10
+[HUAWEI-vlan10] port gigabitethernet 0/0/1 to 0/0/5
+</code></pre>
+<p>dhcp</p>
+<p>vlan 1 是默认的 vlan，开机后所有的接口都属于 vlan 1</p>
+<p>交换机的三种接口模式：access、trunk</p>
+<p>交换机之间 trunk 连接</p>
+<p><img src="/static/images/路由与交换/images/image-20240315202918336.png" alt="" class="post-image"></p>
+<p>四台 PC 配置好 IP 地址即可</p>
+<p>两台交换机配置</p>
+<pre><code class="language-shell"># LSW1和LWS2相同
+[Huawei]vlan batch 10 20 # 创建vlan
+[Huawei]int g 0/0/3
+[Huawei-GigabitEthernet0/0/3]port link-type trunk
+[Huawei-GigabitEthernet0/0/3]port trunk allow-pass vlan all
+[Huawei-GigabitEthernet0/0/3]int g 0/0/1
+[Huawei-GigabitEthernet0/0/1]port link-type access # 将端口类型设置为access
+[Huawei-GigabitEthernet0/0/1]port default vlan 10 # 端口加入到vlan 10
+[Huawei-GigabitEthernet0/0/1]int g 0/0/2
+[Huawei-GigabitEthernet0/0/2]port link-type access
+[Huawei-GigabitEthernet0/0/2]port default vlan 20
+</code></pre>
+<p>PC 1 和 PC 3 可以互通，PC 2 和 PC 4 可以互通，但是 1 和 2 不通，3 和 4 不通，因为它们是不同网段。</p>
+<p>简单的三层交换网络</p>
+<p><img src="/static/images/路由与交换/images/image-20240315200350789.png" alt="" class="post-image"></p>
+<p>两台 PC 配置好 IP 地址和网关</p>
+<p>两台交换机配置</p>
+<pre><code class="language-shell"># LSW1
+[Huawei]vlan batch 10 20 # 创建两个vlan
+[Huawei]interface GigabitEthernet 0/0/1
+[Huawei-GigabitEthernet0/0/1]port link-type access # 将端口类型设置为access
+[Huawei-GigabitEthernet0/0/1]port default vlan 10 # 端口加入到vlan 10
+[Huawei-GigabitEthernet0/0/1]int g 0/0/2
+[Huawei-GigabitEthernet0/0/2]port link-type access 	
+[Huawei-GigabitEthernet0/0/2]port default vlan 20
+[Huawei-GigabitEthernet0/0/2]int g 0/0/3	
+[Huawei-GigabitEthernet0/0/3]port link-type trunk	# 将端口类型设置为trunk
+[Huawei-GigabitEthernet0/0/3]port trunk allow-pass vlan all # 允许所有的vlan数据通过
+
+# LSW2
+[Huawei]vlan batch 10 20
+[Huawei]interface vlan 10
+[Huawei-Vlanif10]ip address 1.1.1.254 255.255.255.0 # 配置网关
+[Huawei-Vlanif10]int vlan 20
+[Huawei-Vlanif20]ip add 1.1.2.254 255.255.255.0
+[Huawei-Vlanif20]int g 0/0/1
+[Huawei-GigabitEthernet0/0/1]port link-type trunk
+[Huawei-GigabitEthernet0/0/1]port trunk allow-pass vlan all
+</code></pre>
+<p>配置好后，两台 PC 之间可以 ping 通。</p>
+<p>单臂路由</p>
+<p>nat</p>
+<p>telnet 配置</p>
+<p>stp</p>
+<p>二层环路带来的问题</p>
+<p>广播风暴和 mac 地址漂移</p>
+<p>二层环路和三层环路</p>
+<h2 id="rip-路由协议" tabindex="-1"><a class="header-anchor" href="#rip-路由协议"><span>rip 路由协议</span></a></h2>
+<p><a href="https://support.huawei.com/enterprise/zh/doc/EDOC1100198525/217b4f86">https://support.huawei.com/enterprise/zh/doc/EDOC1100198525/217b4f86</a></p>
+<p><a href="https://blog.csdn.net/qq_44933518/article/details/109491203">https://blog.csdn.net/qq_44933518/article/details/109491203</a></p>
+<h2 id="链路聚合" tabindex="-1"><a class="header-anchor" href="#链路聚合"><span>链路聚合</span></a></h2>
+<p>链路聚合分为<strong>手工负载分担模式</strong>、<strong>静态 LACP 模式</strong>和<strong>动态 LACP 模式</strong>。</p>
+<p>LACP 静态和动态的区别：用户权限不同。动态 lacp 汇聚是一种系统自动创建/删除的汇聚，不允许<em><strong>用户</strong></em>增加或删除动态 lacp 汇聚中的成员端口。静态 lacp 汇聚由用户手工配置，不允许<em><strong>系统</strong></em>自动添加或删除汇聚组中的端口。汇聚组中必须至少包含一个端口。当汇聚组只有一个端口时，只能通过删除汇聚组的方式将该端口从汇聚组中删除。</p>
+<p>链路聚合应用场景：交换机之间，用来提升带宽和可靠性；交换机和服务器之间，提高服务器的接入带宽和可靠性；交换机与堆叠系统；防火墙双击热备。</p>
+<h3 id="手工链路聚合" tabindex="-1"><a class="header-anchor" href="#手工链路聚合"><span>手工链路聚合</span></a></h3>
+<p><img src="/static/images/路由与交换/images/image-20240319163651792.png" alt="" class="post-image"></p>
+<pre><code class="language-shell"># LSW1和LSW2都是相同的配置方法
+[Huawei]interface Eth-Trunk 1  # 创建链路聚合组
+[Huawei-Eth-Trunk1]q
+[Huawei]interface g 0/0/1	
+[Huawei-GigabitEthernet0/0/1]eth-trunk 1  # 将接口1加入聚合组
+Info: This operation may take a few seconds. Please wait for a moment...done.
+[Huawei-GigabitEthernet0/0/1]
+Mar 19 2024 16:19:52-08:00 Huawei %%01IFNET/4/IF_STATE(l)[0]:Interface Eth-Trunk
+1 has turned into UP state.
+[Huawei-GigabitEthernet0/0/1]q
+[Huawei]int g 0/0/2	
+[Huawei-GigabitEthernet0/0/2]eth-trunk 1  # 将接口2加入聚合组
+# 创建个vlan
+[Huawei]vlan 10
+[Huawei-vlan10]q
+[Huawei]interface Vlanif 10
+[Huawei-Vlanif10]ip add 1.1.1.2 24
+[Huawei-Vlanif10]q
+[Huawei]int Eth-Trunk 1	
+[Huawei-Eth-Trunk1]port link-type access  # 将Eth-Trunk 1接口设置为access
+[Huawei-Eth-Trunk1]port default vlan 10
+</code></pre>
+<p>在 LSW 1 上 ping <code>1.1.1.2</code> 可以通</p>
+<p>手工配置的问题：</p>
+<p>1）成员接口一定不能配错</p>
+<p>2）交换机无法得知对端交换机的端口是否运行正常</p>
+<h3 id="lacp-静态链路聚合" tabindex="-1"><a class="header-anchor" href="#lacp-静态链路聚合"><span>LACP 静态链路聚合</span></a></h3>
+<p>配置系统优先级是为了区别本端设备与对端设备优先级的高低，系统优先级高的将被选作链路聚合组的主动端，按照主动端设备的接口来选择活动接口。配置接口优先级是为了区别同一设备不同接口的优先级，接口优先级高的将被选作活动接口。如果 Eth-Trunk 两端设备都没有配置系统优先级，两端系统优先级都是缺省值 32768，此时需要按照系统 MAC 来选择主动端，系统 MAC 小的优先。当手工加入链路组的接口数超过了该阈值的限制，就需要选择哪些接口为活动接口，而设置接口 LACP 优先级即可保证在静态模式下高优先级的接口成为活动接口。</p>
+<p><img src="/static/images/路由与交换/images/image-20240319195224182.png" alt="" class="post-image"></p>
+<p>交换机的 1、2、3 端口做聚合使用，其中有一条做备用</p>
+<pre><code class="language-shell"># LSW1的配置
+[Huawei]int Eth-Trunk 1
+[Huawei-Eth-Trunk1]mode lacp  # 配置Eth-Trunk的工作模式。缺省情况下，Eth-Trunk的工作模式为手工模式。
+[Huawei-Eth-Trunk1]trunkport GigabitEthernet 0/0/1 to 0/0/3  # 在Eth-Trunk接口视图下向聚合组中加入成员接口
+Info: This operation may take a few seconds. Please wait for a moment...done.
+[Huawei-Eth-Trunk1]
+Mar 19 2024 19:12:29-08:00 Huawei %%01IFNET/4/IF_STATE(l)[0]:Interface Vlanif1 h
+as turned into DOWN state.
+Mar 19 2024 19:12:29-08:00 Huawei %%01IFNET/4/IF_STATE(l)[1]:Interface Vlanif1 h
+as turned into UP state.
+Mar 19 2024 19:12:29-08:00 Huawei %%01IFNET/4/IF_STATE(l)[2]:Interface Eth-Trunk
+1 has turned into UP state.
+[Huawei-Eth-Trunk1]max active-linknumber 2  # 配置链路聚合组活动接口数目的上限阈值为2。另一条做备用
+[Huawei-Eth-Trunk1]port link-type trunk
+[Huawei-Eth-Trunk1]port trunk allow-pass vlan all
+[Huawei-Eth-Trunk1]q
+[Huawei]lacp priority 30000  # LACP优先级值。取值越小LACP优先级越高。
+[Huawei]vlan 10
+[Huawei-vlan10]q
+[Huawei]int g 0/0/11
+[Huawei-GigabitEthernet0/0/11]port link-type access 
+[Huawei-GigabitEthernet0/0/11]port default vlan 10
+
+</code></pre>
+<p>注意 LSW 1 设置 lacp 的优先级</p>
+<pre><code class="language-shell"># LSW2的配置
+[Huawei]int Eth-Trunk 1
+[Huawei-Eth-Trunk1]mode lacp  
+[Huawei-Eth-Trunk1]trunkport GigabitEthernet 0/0/1 to 0/0/3
+Info: This operation may take a few seconds. Please wait for a moment...done.
+[Huawei-Eth-Trunk1]
+Mar 19 2024 19:12:29-08:00 Huawei %%01IFNET/4/IF_STATE(l)[0]:Interface Vlanif1 h
+as turned into DOWN state.
+Mar 19 2024 19:12:29-08:00 Huawei %%01IFNET/4/IF_STATE(l)[1]:Interface Vlanif1 h
+as turned into UP state.
+Mar 19 2024 19:12:29-08:00 Huawei %%01IFNET/4/IF_STATE(l)[2]:Interface Eth-Trunk
+1 has turned into UP state.	
+[Huawei-Eth-Trunk1]max active-linknumber 2
+[Huawei-Eth-Trunk1]port link-type trunk
+[Huawei-Eth-Trunk1]port trunk allow-pass vlan all
+[Huawei-Eth-Trunk1]q
+[Huawei]vlan 10
+[Huawei-vlan10]q
+[Huawei]int GigabitEthernet 0/0/11
+[Huawei-GigabitEthernet0/0/11]port link-type access
+[Huawei-GigabitEthernet0/0/11]port default vlan 10
+</code></pre>
+<p>两台 PC 可以互通</p>
+<p><img src="/static/images/路由与交换/images/image-20240319195429945.png" alt="" class="post-image"></p>
+<p>300 台设备同网段相连</p>
+<p>假如有 300 台设备需要互相连接，ip 地址划分于 <code>192.168.201.1</code> - <code>192.168.202.254</code> 之间。所有设备必须在这个地址段里面，一般可以通过划分 vlan 的方式进行连接，但是有些情况下可以使用子网掩码进行划分连接。</p>
+<p>24 位的子网掩码可用的地址为 254 个，无法满足需求。23 位的子网掩码可用的地址为 510 个，但是其网络地址在 <code>192.168.200.1</code> - <code>192.168.201.254</code> 之间，无法满足我们 202 段的地址。</p>
+<p><img src="/static/images/路由与交换/images/image-20240321221716932.png" alt="" class="post-image"></p>
+<p>所以使用 22 位的子网掩码可用的地址为 1022 个，并且地址段在 <code>192.168.200.1</code> - <code>192.168.203.254</code> 之间，满足我们 201 和 202 段的地址。</p>
+<p><img src="/static/images/路由与交换/images/image-20240321221756248.png" alt="" class="post-image"></p>
+<p>实际网络拓扑图</p>
+<p><img src="/static/images/路由与交换/images/image-20240321222746178.png" alt="" class="post-image">
+其中三台交换机不用进行任何配置，只需要把设备的 ip 地址配置好即可，其中注意子网掩码为 <code>255.255.252.0</code>，这样所有的设备均可互通了。</p>
+<p>补充：实际上还需要在交换机上配置一个 vlan，将所有的设备加入到这个 vlan 当中，以便访问其它网络。这里没有配置，是因为华为交换机有个默认的 vlan 1，所有端口默认均属于 vlan 1 当中，省去 vlan 的创建；交换机之间不用设置 trunk，是因为三台交换机属于同一个 vlan，同一个 vlan 之间通信可以不用设置为 trunk（华为交换机端口模式默认为 hybrid，这个模式可以实现 trunk，但是二者有点区别）</p>
+<p>进行 vlan 配置</p>
+<h2 id="端口批量操作" tabindex="-1"><a class="header-anchor" href="#端口批量操作"><span>端口批量操作</span></a></h2>
+<p>临时加入端口组，退出临时端口组后，该临时端口组被系统自动删除。</p>
+<pre><code>&lt;HUAWEI&gt; system-view
+[HUAWEI] port-group group-member gigabitethernet 0/0/1 to gigabitethernet 0/0/3
+[HUAWEI-port-group]
+</code></pre>
+<p>参考： <a href="https://support.huawei.com/enterprise/zh/doc/EDOC1100156648/dd6c63c5">https://support.huawei.com/enterprise/zh/doc/EDOC1100156648/dd6c63c5</a></p>
+<p>端口批量加入 vlan</p>
+<pre><code>&lt;HUAWEI&gt; system-view
+[HUAWEI] port-group pg1
+[HUAWEI-port-group-pg1] group-member gigabitethernet0/0/1 to gigabitethernet0/0/5
+[HUAWEI-port-group-pg1] port link-type access
+[HUAWEI-port-group-pg1] port default vlan 10
+</code></pre>
+<p>参考： <a href="https://support.huawei.com/enterprise/zh/doc/EDOC1000178154/13b58ade">https://support.huawei.com/enterprise/zh/doc/EDOC1000178154/13b58ade</a></p>
+<h2 id="配置-telnet-远程登录" tabindex="-1"><a class="header-anchor" href="#配置-telnet-远程登录"><span>配置 telnet 远程登录</span></a></h2>
+<p>参考文章： <a href="https://support.huawei.com/enterprise/zh/doc/EDOC1100365047/b3180b88">https://support.huawei.com/enterprise/zh/doc/EDOC1100365047/b3180b88</a></p>
+<p>ensp 放置一台 AR1220 路由器和 cloud。配置 cloud，使用 vmware net 8 网卡，其它网卡也一样。</p>
+<p><img src="/static/images/路由与交换/images/image-20241013093626012.png" alt="" class="post-image"></p>
+<p>首先配置路由器 ip 地址：<code>192.168.204.100</code>。地址要和网卡属于同一网段</p>
+<pre><code class="language-shell">&lt;Huawei&gt;sys
+Enter system view, return user view with Ctrl+Z.
+[Huawei]int	
+[Huawei]interface g	
+[Huawei]interface GigabitEthernet 0/0/0
+[Huawei-GigabitEthernet0/0/0]ip ad	
+[Huawei-GigabitEthernet0/0/0]ip address 192.168.204.100 255.255.255.0
+Oct 13 2024 08:48:26-08:00 Huawei %%01IFNET/4/LINK_STATE(l)[0]:The line protocol
+ IP on the interface GigabitEthernet0/0/0 has entered the UP state. 
+[Huawei-GigabitEthernet0/0/0]q
+[Huawei]q
+&lt;Huawei&gt;save
+  The current configuration will be written to the device. 
+  Are you sure to continue? (y/n)[n]:y
+  It will take several minutes to save configuration file, please wait........
+  Configuration file had been saved successfully
+  Note: The configuration file will take effect after being activated
+&lt;Huawei&gt;ping 192.168.240.1
+</code></pre>
+<p>用宿主机 ping 路由器应该也是能通的，就没问题。</p>
+<p><img src="/static/images/路由与交换/images/image-20241013093835475.png" alt="" class="post-image"></p>
+<p>其次设置路由器 telnet 远程登录</p>
+<p>1、路由器开启 Telnet 服务（系统视图）</p>
+<pre><code class="language-shell">[Huawei]display telnet server status  # 查看telnet服务状态，是否开启
+[Huawei]telnet server enable       # 启动telnet服务
+[Huawei]undo telnet server enable  # 关闭telnet服务
+</code></pre>
+<p>2、配置 VTY 用户用户的界面权限</p>
+<pre><code class="language-shell"># 配置VTY用户界面的最大个数（同时可以登录的最大数）
+[Huawei]user-interface maximum-vty 15 # 配置VTY用户界面的最大个数（同时可以登录的最大数）默认是5，这个可以不设置
+# 配置VTY用户界面的终端属性
+[Huawei]user-interface vty 0 14              #上面是15所有这里是0 14 如果选择默认这里是0 4
+[Huawei-ui-vty0-14]protocol inbound telnet   #配置vty支持telnet协议
+# 配置VTY用户界面的用户验证方式
+[Huawei-ui-vty0-14]authentication-mode aaa    #配置用户终端的身份验证模式为aaa认证为aaa认证
+[Huawei-ui-vty0-14]idle-timeout 3             #设置登陆超时自动退出为3分钟
+[Huawei-ui-vty0-14]quit                       #退出vty配置界面
+</code></pre>
+<p>3、配置 VTY 用户界面的认证方式和用户级别</p>
+<pre><code class="language-shell"># 配置VTY用户界面的认证方式为AAA
+[Huawei]aaa                                                  #进入aaa配置模式
+[Huawei-aaa]local-user route password ?                      #推荐用irreversible-cipher，对用户密码采用不可逆算法进行了加密
+[Huawei-aaa]local-user route password irreversible-cipher route123    # 创建账号：route 密码：route123
+[HUAWEI-aaa]local-user route service-type telnet   # 配置本地用户 route 的接入类型为Telnet方式
+[HUAWEI-aaa]local-user route privilege level 15    # 配置本地用户 route 的级别为15
+[HUAWEI-aaa]q
+</code></pre>
+<p>上述配置完成后，即可通过 telnet 进行远程登录。</p>
+<p><img src="/static/images/路由与交换/images/image-20241013094012504.png" alt="" class="post-image"></p>
+<p>关于用户的认证方式：AAA、Password、None</p>
+<ul>
+<li>AAA 认证：需要输入用户名和密码。（推荐使用）</li>
+<li>password 认证：只需要输入密码。</li>
+<li>None 无认证：不需要输入任何有关账户的信息</li>
+</ul>
+<p>关于用户密码的选择模式：simple、cipher、irreversible-cipher</p>
+<ul>
+<li>simple：密码显示为明文。</li>
+<li>cipher：对用户口令采用可逆算法进行了加密，非法用户可以通过对应的解密算法解密密文后得到明文密码，安全性较低。</li>
+<li>irreversible-cipher：表示对用户密码采用不可逆算法进行了加密，使非法用户无法通过解密算法特殊处理后得到明文密码，为用户提供更好的安全保障。（推荐使用）</li>
+</ul>
+<h2 id="配置-ssh-远程登录" tabindex="-1"><a class="header-anchor" href="#配置-ssh-远程登录"><span>配置 ssh 远程登录</span></a></h2>
+<p>过程和配置 telnet 差不多</p>
+<pre><code class="language-shell">[S1]int vlanif1
+ip add 192.168.245.254 24                        //配置远程管理地址
+[S1]aaa
+local-user root password cipher zhaoge-hyz      //创建远程账户、密码
+[S1-aaa]local-user root service-type ssh        //为用户开启SSH服务
+[S1-aaa]local-user root privilege level 3       //设置权限等级
+[S1]rsa local-key-pair create                   //创建本地密钥对
+[S1]stelnet server enable                       //启用Stenlnet服务
+[S1]ssh authentication-type default password
+[S1]user-interface vty 0 4                     //配置VTY界面，AAA认证，SSH方式接入
+[S1-ui-vty0-4]authentication-mode aaa
+[S1-ui-vty0-4]protocol inbound ssh
+
+</code></pre>
+<h2 id="配置日志服务器" tabindex="-1"><a class="header-anchor" href="#配置日志服务器"><span>配置日志服务器</span></a></h2>
+<pre><code class="language-shell"># 查看日志输出配置
+display info-center
+# 开启信息中心（默认已启用）
+info-center enable
+
+# 发送日志到服务器 192.168.1.100，使用默认UDP 514端口
+info-center loghost 192.168.1.100
+
+# 发送日志到 10.1.1.5，使用TCP协议和自定义端口 6010
+info-center loghost 10.1.1.5 transport tcp port 6010
+
+# 配置日志源接口，使用管理接口 `Vlanif100` 作为源地址
+info-center loghost source Vlanif 100
+
+
+# 同时发送日志到两个服务器（主备或负载均衡）
+[Huawei] info-center loghost 192.168.1.100
+[Huawei] info-center loghost 192.168.1.101
+</code></pre>
+<p>重点是 info-center loghost 命令 <a href="https://support.huawei.com/enterprise/zh/doc/EDOC1100064380/22f7fd5a#info-center_loghost">info-center loghost命令</a></p>
+<h2 id="配置-ntp-服务器" tabindex="-1"><a class="header-anchor" href="#配置-ntp-服务器"><span>配置 NTP 服务器</span></a></h2>
+<p>不同版本的交换机操作系统命令不相同。看版本</p>
+<pre><code class="language-shell"># 配置NTP服务器为 `192.168.1.100`
+[Huawei] ntp server 192.168.1.100
+
+# 如果交换机需要从特定接口（如管理接口）发送NTP请求，需绑定源IP
+[Huawei] ntp server 192.168.1.100 source-interface Vlanif 100
+
+# 查看NTP同步状态
+display ntp status
+# 查看当前时间
+display clock
+</code></pre>
+<h2 id="dhcp-服务" tabindex="-1"><a class="header-anchor" href="#dhcp-服务"><span>DHCP 服务</span></a></h2>
+<pre><code class="language-shell"># 查看DHCP服务器的统计信息（包括服务状态）
+display dhcp server statistics
+</code></pre>
+<p><strong>输出说明</strong>：<code>DHCP server status</code>：显示 <code>Enable</code> 表示服务已启动。<code>Received packets</code>/<code>Sent packets</code>：若数值大于0，表示DHCP报文正常收发。</p>
+<p>1、基于接口的 dhcp</p>
+<p>基本命令</p>
+<pre><code class="language-shell">system-view
+dhcp enable
+interface Vlanif10
+ ip address 192.168.10.1 24
+ dhcp select interface  # 关键命令：启用接口地址池模式
+ # 可选：排除地址范围
+ dhcp server excluded-ip-address 192.168.10.1 192.168.10.100
+ # 可选：指定DNS
+ dhcp server dns-list 8.8.8.8
+quit
+</code></pre>
+<p>实验配置</p>
+<p><img src="/static/images/路由与交换/images/image-20250329210826797.png" alt="" class="post-image"></p>
+<p>命令</p>
+<pre><code class="language-shell">[Huawei]dhcp enable 
+Info: The operation may take a few seconds. Please wait for a moment.done.
+[Huawei]interface GigabitEthernet0/0/0
+[Huawei-GigabitEthernet0/0/0]ip address 192.168.1.254 24	
+[Huawei-GigabitEthernet0/0/0]dhcp select interface   # 关键命令：启用接口地址池模式
+[Huawei-GigabitEthernet0/0/0]dhcp ser dns-list 8.8.8.8  # 可选：指定DNS
+[Huawei-GigabitEthernet0/0/0]q
+</code></pre>
+<p>2、基于全局地址池的 dhcp</p>
+<p>基本命令</p>
+<pre><code class="language-shell"># 创建全局地址池
+system-view
+dhcp enable
+ip pool vlan10_pool
+ network 192.168.10.0 mask 24
+ gateway-list 192.168.10.1
+ dns-list 8.8.8.8
+excluded-ip-address 192.168.10.1 192.168.10.100
+quit
+
+# 将地址池关联到VLAN接口
+interface Vlanif10
+ ip address 192.168.10.1 24
+ dhcp select global  # 关键命令：绑定全局地址池
+quit
+</code></pre>
+<p>实验配置</p>
+<p><img src="/static/images/路由与交换/images/image-20250329210318777.png" alt="" class="post-image"></p>
+<p>创建好 vlan 并配置好 IP 地址</p>
+<pre><code class="language-shell">#
+interface Vlanif10
+ ip address 192.168.10.254 255.255.255.0
+ dhcp select global
+#
+interface Vlanif20
+ ip address 192.168.20.254 255.255.255.0
+ dhcp select global
+#
+interface MEth0/0/1
+#
+interface GigabitEthernet0/0/1
+ port link-type access
+ port default vlan 10
+#
+interface GigabitEthernet0/0/2
+ port link-type access
+ port default vlan 10
+#
+interface GigabitEthernet0/0/3
+ port link-type access
+ port default vlan 20
+#
+</code></pre>
+<p>创建两个 IP 地址池，VLAN10 为办公使用，VLAN20 为运维使用</p>
+<pre><code class="language-shell">#
+ip pool vlan10_bangong
+ gateway-list 192.168.10.254
+ network 192.168.10.0 mask 255.255.255.0
+ dns-list 8.8.8.8
+#
+ip pool vlan20_yunwei
+ gateway-list 192.168.20.254
+ network 192.168.20.0 mask 255.255.255.0
+ dns-list 8.8.8.8
+#
+</code></pre>
+<h2 id="配置-nat" tabindex="-1"><a class="header-anchor" href="#配置-nat"><span>配置 NAT</span></a></h2>
+<p>静态 NAT</p>
+<p>静态 NAT 技术是做地址映射的，就是将内网 web 服务器 IP 地址和公网地址做映射</p>
+<p>使用专线上网</p>
+<p>有固定的一个或多个公网 IP 地址</p>
+<p>多个私网地址同时转换为一个或多个公网地址上网</p>
+<p>这就是 NAPT 技术，在思科叫 PAT 技术</p>
+<p>使用出接口地址上网</p>
+<p>Easy IP</p>
+<h2 id="acl-策略" tabindex="-1"><a class="header-anchor" href="#acl-策略"><span>ACL 策略</span></a></h2>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#简单命令" class="toc-link">简单命令</a></li><li class="toc-item toc-level-2"><a href="#rip-路由协议" class="toc-link">rip 路由协议</a></li><li class="toc-item toc-level-2"><a href="#链路聚合" class="toc-link">链路聚合</a></li><ul><li class="toc-item toc-level-3"><a href="#手工链路聚合" class="toc-link">手工链路聚合</a></li><li class="toc-item toc-level-3"><a href="#lacp-静态链路聚合" class="toc-link">LACP 静态链路聚合</a></li></ul><li class="toc-item toc-level-2"><a href="#端口批量操作" class="toc-link">端口批量操作</a></li><li class="toc-item toc-level-2"><a href="#配置-telnet-远程登录" class="toc-link">配置 telnet 远程登录</a></li><li class="toc-item toc-level-2"><a href="#配置-ssh-远程登录" class="toc-link">配置 ssh 远程登录</a></li><li class="toc-item toc-level-2"><a href="#配置日志服务器" class="toc-link">配置日志服务器</a></li><li class="toc-item toc-level-2"><a href="#配置-ntp-服务器" class="toc-link">配置 NTP 服务器</a></li><li class="toc-item toc-level-2"><a href="#dhcp-服务" class="toc-link">DHCP 服务</a></li><li class="toc-item toc-level-2"><a href="#配置-nat" class="toc-link">配置 NAT</a></li><li class="toc-item toc-level-2"><a href="#acl-策略" class="toc-link">ACL 策略</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

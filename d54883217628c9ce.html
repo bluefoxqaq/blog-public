@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Shell编程 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Shell编程
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年3月12日</span>
+                <span style="margin-left: 15px;">📂 分类: 编程</span>
+            </div>
+
+            <article class="article-content">
+                <p>参考：<a href="https://www.runoob.com/linux/linux-shell.html">Shell教程|菜鸟教程</a></p>
+<p>shell 环境</p>
+<p><code>#!/bin/bash</code>：脚本第一行，告诉系统使用什么解释器来执行，即使用哪一个 shell</p>
+<h2 id="注释" tabindex="-1"><a class="header-anchor" href="#注释"><span>注释</span></a></h2>
+<ul>
+<li>单行注释用#</li>
+<li>多行注释用 <code>:&lt;&lt;</code> 开头，<code>!</code> 包裹注释内容</li>
+</ul>
+<pre><code class="language-shell"># 这是一个单行注释
+:&lt;&lt;!
+这是多行注释
+这是多行注释
+这是多行注释
+!
+</code></pre>
+<h2 id="变量" tabindex="-1"><a class="header-anchor" href="#变量"><span>变量</span></a></h2>
+<pre><code class="language-shell"># 变量 = 号两侧不能有空格，大小写敏感
+my_name=&quot;lanhuli&quot;
+echo ${my_name}
+unset my_name  # 删除变量
+</code></pre>
+<p>双引号和单引号的区别</p>
+<ul>
+<li>单引号里的任何字符都会原样输出，单引号字符串中的变量是无效的；</li>
+<li>单引号字符串中不能出现单独一个的单引号（对单引号使用转义符后也不行），但可成对出现，作为字符串拼接使用。</li>
+<li>双引号里可以有变量</li>
+<li>双引号里可以出现转义字符</li>
+</ul>
+<p>只读变量</p>
+<pre><code class="language-shell">myUrl=&quot;https://www.google.com&quot;  
+readonly myUrl  
+myUrl=&quot;https://www.runoob.com&quot;
+# 执行报错，NAME: This variable is read only.
+</code></pre>
+<p>字符串变量</p>
+<pre><code class="language-shell">#!/bin/bash
+name=&quot;Shell&quot;
+url=&quot;http://1.1.1.1/&quot;
+# 拼接字符串
+str1=&quot;${url}${name}&quot;
+str2=${url}${name}  # 中间不能有空格
+str3=&quot;${url}：${name}&quot;  # 中间可以出现其它字符，包括空格
+######### 输出 ########
+http://1.1.1.1/Shell
+http://1.1.1.1/Shell
+http://1.1.1.1/：Shell
+</code></pre>
+<p>获取字符串长度</p>
+<pre><code class="language-shell">string=&quot;abcdefg&quot;
+echo ${#string}  # 变量为字符串时，${#string} 等价于 ${#string[0]}
+echo ${#string[0]}
+echo ${string:1:4}  # 字符串第 2 个字符开始截取 4 个字符
+</code></pre>
+<p>整型变量</p>
+<h2 id="运算符" tabindex="-1"><a class="header-anchor" href="#运算符"><span>运算符</span></a></h2>
+<h3 id="关系运算符" tabindex="-1"><a class="header-anchor" href="#关系运算符"><span>关系运算符</span></a></h3>
+<p><strong>关系运算符只支持数字，不支持字符串，除非字符串的值是数字。</strong></p>
+<p>假定变量 a 为 10，变量 b 为 20：</p>
+<p><img src="/static/images/编程/images/image-20240926012438437.png" alt="" class="post-image"></p>
+<h3 id="字符串运算符" tabindex="-1"><a class="header-anchor" href="#字符串运算符"><span>字符串运算符</span></a></h3>
+<p>假定变量 a 为 &quot;abc&quot;，变量 b 为 &quot;efg&quot;：</p>
+<p><img src="/static/images/编程/images/image-20240926012211737.png" alt="" class="post-image"></p>
+<h2 id="数组" tabindex="-1"><a class="header-anchor" href="#数组"><span>数组</span></a></h2>
+<pre><code class="language-shell"># 创建数组
+my_array=(A B &quot;C&quot; D)
+echo &quot;第一个元素为: ${my_array[0]}&quot;  
+echo &quot;第二个元素为: ${my_array[1]}&quot;  
+echo &quot;第三个元素为: ${my_array[2]}&quot;  
+echo &quot;第四个元素为: ${my_array[3]}&quot;
+</code></pre>
+<p>关联数组</p>
+<pre><code class="language-shell">declare -A array_name  # 创建关联数组
+declare -A site  
+site[&quot;google&quot;]=&quot;www.google.com&quot;  
+site[&quot;runoob&quot;]=&quot;www.runoob.com&quot;  
+site[&quot;taobao&quot;]=&quot;www.taobao.com&quot;  
+  
+echo ${site[&quot;runoob&quot;]}
+</code></pre>
+<p>获取数组中所有的元素</p>
+<pre><code class="language-shell">declare -A site  
+site[&quot;google&quot;]=&quot;www.google.com&quot;  
+site[&quot;runoob&quot;]=&quot;www.runoob.com&quot;  
+site[&quot;taobao&quot;]=&quot;www.taobao.com&quot;  
+  
+echo &quot;数组的键为: ${!site[*]}&quot;  
+echo &quot;数组的键为: ${!site[@]}&quot;
+</code></pre>
+<p>获取数组的长度</p>
+<pre><code class="language-shell">my_array[0]=A  
+my_array[1]=B  
+my_array[2]=C  
+my_array[3]=D  
+  
+echo &quot;数组元素个数为: ${#my_array[*]}&quot;  
+echo &quot;数组元素个数为: ${#my_array[@]}&quot;
+</code></pre>
+<h2 id="流程控制" tabindex="-1"><a class="header-anchor" href="#流程控制"><span>流程控制</span></a></h2>
+<h3 id="if分支语句" tabindex="-1"><a class="header-anchor" href="#if分支语句"><span>if分支语句</span></a></h3>
+<pre><code class="language-shell">a=10  
+b=20  
+if [ $a == $b ]  
+then  
+	echo &quot;a 等于 b&quot;
+else
+	echo &quot;a 不等于 b&quot;
+fi
+</code></pre>
+<p><strong>注意：如果 else 分支没有语句执行，就不要写这个 else。</strong></p>
+<p>多分支语句</p>
+<pre><code class="language-shell">a=10  
+b=20  
+if [ $a == $b ]  
+then  
+   echo &quot;a 等于 b&quot;  
+elif [ $a -gt $b ]  
+then  
+   echo &quot;a 大于 b&quot;  
+elif [ $a -lt $b ]  
+then  
+   echo &quot;a 小于 b&quot;  
+else  
+   echo &quot;没有符合的条件&quot;  
+fi 
+</code></pre>
+<h3 id="for-循环" tabindex="-1"><a class="header-anchor" href="#for-循环"><span>for 循环</span></a></h3>
+<h3 id="while-循环" tabindex="-1"><a class="header-anchor" href="#while-循环"><span>while 循环</span></a></h3>
+<pre><code class="language-shell">#!/bin/bash
+num=2
+while ((num&lt;100)) #数值与运算符可以没有空格,变量的使用时也可以不使用$num
+do
+	echo &quot;$num&quot; 
+	((num=num*2))
+done
+</code></pre>
+<h2 id="sh-脚本接收参数" tabindex="-1"><a class="header-anchor" href="#sh-脚本接收参数"><span>sh 脚本接收参数</span></a></h2>
+<ul>
+<li><code>$0</code>：脚本自身的名称（如 <code>11.sh</code>）</li>
+<li><code>$1</code>：第一个参数，<code>$2</code> 是第二个参数，依此类推</li>
+<li><code>$#</code>：参数的个数</li>
+<li><code>$@</code>：所有参数的列表</li>
+</ul>
+<pre><code class="language-shell">#!/bin/bash
+# 检查参数数量
+if [ $# -eq 0 ]; then
+    echo &quot;Usage: $0 {start|stop}&quot;
+    exit 1
+fi
+
+# 判断第一个参数
+if [ &quot;$1&quot; = &quot;start&quot; ]; then
+    echo &quot;执行启动操作...&quot;
+    # 启动命令
+elif [ &quot;$1&quot; = &quot;stop&quot; ]; then
+    echo &quot;执行停止操作...&quot;
+    # 停止命令
+else
+    echo &quot;错误：无效参数 '$1'&quot;
+    echo &quot;可用参数: start, stop&quot;
+    exit 1
+fi
+</code></pre>
+<h2 id="shell-脚本例子" tabindex="-1"><a class="header-anchor" href="#shell-脚本例子"><span>shell 脚本例子</span></a></h2>
+<h3 id="安装-docker-脚本" tabindex="-1"><a class="header-anchor" href="#安装-docker-脚本"><span>安装 docker 脚本</span></a></h3>
+<p>从自己的服务器下载 docker 离线安装包</p>
+<pre><code class="language-shell">#!/bin/bash
+
+url=&quot;url&quot;
+docker_version=&quot;docker-23.0.6.tgz&quot;
+docker_compose_version=&quot;docker-compose-2.17.0&quot;
+
+# 判断网络环境，优先内网
+echo &quot;正在检测网络环境,请稍等...&quot;
+ping 192.168.0.211 -c 3 &amp;&gt; /dev/null
+if [ $? -eq 0 ]
+then
+        echo &quot;检测到网络环境可通内网&quot;
+        url=&quot;http://192.168.0.211/&quot;
+else
+        # 内网不通，检测外网
+        ping oss.lanhuli.top -c 3 &amp;&gt; /dev/null
+        if [ $? -eq 0 ]
+        then
+                echo &quot;检测到网络环境可通外网&quot;
+                url=&quot;http://oss.lanhuli.top/&quot;
+        fi
+fi
+
+# 安装docker
+echo &quot;正在下载docker安装包,请稍等...&quot;
+wget ${url}${docker_version} &amp;&gt; /dev/null
+if [ $? -eq 0 ]
+then
+        echo ${docker_version}&quot;安装包下载成功&quot;
+else
+        echo ${docker_version}&quot;安装包下载失败&quot;
+fi
+
+tar -xf ${docker_version}
+chmod 755 ./docker/*
+cp ./docker/* /usr/bin/
+rm -rf docker
+rm -rf ${docker_version}
+echo &quot;docker安装完毕&quot;
+echo &quot;docker版本：&quot;`docker -v`
+
+
+# 安装docker-compose
+echo &quot;正在下载docker-compose&quot;
+wget ${url}${docker_compose_version} &amp;&gt; /dev/null
+if [ $? -eq 0 ]
+then
+        echo ${docker_compose_version}&quot;下载成功&quot;
+else
+        echo ${docker_compose_version}&quot;下载失败&quot;
+fi
+
+chmod 755 ${docker_compose_version}
+mv ${docker_compose_version} /usr/local/bin/docker-compose
+echo &quot;docker-compose安装完毕&quot;
+echo &quot;docker-compose版本：&quot;`docker-compose -v`
+
+# 将 docker 注册成系统服务
+touch /etc/systemd/system/docker.service
+cat &gt; /etc/systemd/system/docker.service&lt;&lt; EOF
+[Unit]
+Description=Docker Application Container Engine
+Documentation=https://docs.docker.com
+After=network-online.target firewalld.service
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/dockerd
+ExecReload=/bin/kill -s HUP $MAINPID
+LimitNOFILE=infinity
+LimitNPROC=infinity
+TimeoutStartSec=0
+Delegate=yes
+KillMode=process
+Restart=on-failure
+StartLimitBurst=3
+StartLimitInterval=60s
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+chmod +x /etc/systemd/system/docker.service
+systemctl daemon-reload
+echo &quot;注册完毕，可以使用systemctl命令启动docker&quot;
+</code></pre>
+<h3 id="安装-frp-脚本" tabindex="-1"><a class="header-anchor" href="#安装-frp-脚本"><span>安装 frp 脚本</span></a></h3>
+<pre><code class="language-shell">#!/bin/bash
+# wget http://oss.lanhuli.top/frp_0.60.0_linux_amd64.tar.gz
+wget http://192.168.0.211/frp_0.60.0_linux_amd64.tar.gz
+tar -xzf frp_0.60.0_linux_amd64.tar.gz
+
+cat &gt; frp_0.60.0_linux_amd64/frps.toml &lt;&lt; EOF
+bindPort = 16669
+auth.token = &quot;xujiajun#7732.&quot;
+EOF
+
+mv frp_0.60.0_linux_amd64 /opt/frp_0.60.0_linux_amd64
+rm frp_0.60.0_linux_amd64.tar.gz
+
+# 注册成系统服务
+touch /etc/systemd/system/frps.service
+cat &gt; /etc/systemd/system/frps.service&lt;&lt; EOF
+[Unit]
+# 服务名称，可自定义
+Description = frp server
+After = network.target syslog.target
+Wants = network.target
+
+[Service]
+Type = simple
+# 启动 frps 的命令，需修改为您的 frps 的安装路径
+ExecStart = /opt/frp_0.60.0_linux_amd64/frps -c /opt/frp_0.60.0_linux_amd64/frps.toml
+
+[Install]
+WantedBy = multi-user.target
+EOF
+
+chmod +x /etc/systemd/system/frps.service
+systemctl daemon-reload
+</code></pre>
+<h3 id="监控服务是否挂掉并自动重新启动" tabindex="-1"><a class="header-anchor" href="#监控服务是否挂掉并自动重新启动"><span>监控服务是否挂掉并自动重新启动</span></a></h3>
+<p>脚本主要负责查询服务是否运行，没有运行的话就启动服务。然后将这个脚本通过 crontab 定时任务每分钟运行一次</p>
+<pre><code class="language-shell">#!/bin/bash
+
+# 检测服务是否运行
+result=`systemctl status nginx | grep &quot;active (running)&quot;`
+#echo ${result}
+
+if [[ &quot;$result&quot; != &quot;&quot; ]]
+then
+	echo &quot;nginx已启动&quot;
+else
+	echo &quot;nginx未启动，立即启动nginx&quot;
+	systemctl restart nginx
+fi
+</code></pre>
+<p>上述脚本逻辑：通过 systemctl 命令查看 nginx 的运行状态，如果是启动状态，就会有关键词 <code>active (running)</code> 在其中，result 就不为空，通过这个来判断 nginx 是启动还是关闭状态。如果 result 为空，说明 nginx 停了，可以使用 <code>systemctl start nginx</code> 命令重新启动 nginx。</p>
+<p>把脚本通过 crontab 定时任务每隔 1 分钟运行检查一次，就可以达到目的。输入 <code>crontab -e</code> 命令，在文件末尾添加 <code>*/1 * * * * /root/start_nginx.sh</code> 然后保存</p>
+<p>注意：不一定非要使用 <code>systemctl status nginx | grep &quot;active (running)&quot;</code> 进行判断，也可以使用 ps 命令查看是否存在进程。</p>
+<pre><code class="language-shell">#!/bin/bash
+
+# 检测frpc是否运行
+if [[ `systemctl status frps | grep &quot;active (running)&quot;` = &quot;&quot; ]];then systemctl start frps;fi
+
+# 需要将 frps 注册为 systemd 服务
+</code></pre>
+<h3 id="postgresql-sql-注入练习靶场" tabindex="-1"><a class="header-anchor" href="#postgresql-sql-注入练习靶场"><span>PostgreSQL SQL 注入练习靶场</span></a></h3>
+<pre><code class="language-shell">#!/bin/bash
+# 检查参数数量
+if [ $# -eq 0 ]; then
+    echo &quot;Usage: $0 {start|stop|down}&quot;
+    exit 1
+fi
+
+# 判断第一个参数
+if [ &quot;$1&quot; = &quot;start&quot; ]; then
+    echo &quot;执行启动操作...&quot;
+    # 检查环境是否已经创建
+    result1=$(docker ps -a --format &quot;table {{.Names}}&quot; | grep -w pgsql-injection-pgsql)
+    result2=$(docker ps -a --format &quot;table {{.Names}}&quot; | grep -w pgsql-injection-php-apache)
+    #echo ${result1}
+
+    if [[ &quot;$result1&quot; != &quot;&quot; &amp;&amp; &quot;$result2&quot; != &quot;&quot; ]]; then
+        # 环境已创建，直接启动即可
+        docker start pgsql-injection-pgsql pgsql-injection-php-apache
+    else
+        # 创建靶场环境文件夹
+        mkdir -p /opt/sql-injection-pgsql
+        # 下载靶场代码文件
+        wget -O sql-injection-pgsql.php http://oss.lanhuli.top/bachang/sql-injection-pgsql.php
+        mv sql-injection-pgsql.php /opt/sql-injection-pgsql/index.php
+        # 创建单独的docker网络
+        docker network create pgsql-injection
+        # 启动容器pgsql
+        docker run -d --name pgsql-injection-pgsql -e POSTGRES_PASSWORD=admin8848 -e POSTGRES_USER=postgres --restart=always --network pgsql-injection --network-alias pgsql-injection-pgsql registry.cn-hangzhou.aliyuncs.com/lanhuli/postgres:14.17
+        # 启动容器php-apache
+        docker run -d --name pgsql-injection-php-apache -p 17287:80 -v /opt/sql-injection-pgsql:/var/www/html --restart=always --network pgsql-injection --network-alias pgsql-injection-php-apache registry.cn-hangzhou.aliyuncs.com/lanhuli/php:8.0-apache
+    fi
+elif [ &quot;$1&quot; = &quot;stop&quot; ]; then
+    echo &quot;执行停止操作...&quot;
+    docker stop pgsql-injection-pgsql pgsql-injection-php-apache
+elif [ &quot;$1&quot; = &quot;down&quot; ]; then
+    echo &quot;执行销毁操作...&quot;
+    docker stop pgsql-injection-pgsql pgsql-injection-php-apache
+    docker rm pgsql-injection-pgsql pgsql-injection-php-apache
+    docker network rm pgsql-injection
+    rm -rf /opt/sql-injection-pgsql
+else
+    echo &quot;错误：无效参数 '$1'&quot;
+    echo &quot;可用参数: start, stop，down&quot;
+    exit 1
+fi
+
+</code></pre>
+<h2 id="其它小知识" tabindex="-1"><a class="header-anchor" href="#其它小知识"><span>其它小知识</span></a></h2>
+<h3 id="关于双小括号使用" tabindex="-1"><a class="header-anchor" href="#关于双小括号使用"><span>关于双小括号使用</span></a></h3>
+<p>参考： <a href="https://blog.csdn.net/u011479200/article/details/79603385">https://blog.csdn.net/u011479200/article/details/79603385</a></p>
+<pre><code class="language-shell">a=10
+b=20
+if (( $a == $b ))
+then
+   echo &quot;a 等于 b&quot;
+elif (( $a &gt; $b ))
+then
+   echo &quot;a 大于 b&quot;
+elif (( $a &lt; $b ))
+then
+   echo &quot;a 小于 b&quot;
+else
+   echo &quot;没有符合的条件&quot;
+fi
+</code></pre>
+<p>用<code>[]</code></p>
+<pre><code class="language-shell">a=10
+b=20
+if [ $a == $b ]
+then
+   echo &quot;a 等于 b&quot;
+elif [ $a -gt $b ]
+then
+   echo &quot;a 大于 b&quot;
+elif [ $a -lt $b ]
+then
+   echo &quot;a 小于 b&quot;
+else
+   echo &quot;没有符合的条件&quot;
+fi
+</code></pre>
+<h3 id="关于-==-、=和-eq" tabindex="-1"><a class="header-anchor" href="#关于-==-、=和-eq"><span>关于 == 、=和-eq</span></a></h3>
+<p>在 shell 中，=和 == 运算符都可以用于判断两个字符串、两个字符串变量是否相同，== 支持模式匹配，而= 不支持模式匹配。使用 -eq 来判断两个整数是否相等。</p>
+<h3 id="判断命令是否执行成功" tabindex="-1"><a class="header-anchor" href="#判断命令是否执行成功"><span>判断命令是否执行成功</span></a></h3>
+<pre><code class="language-shell"># shell中使用符号“$?”来显示上一条命令执行的返回值，如果为0则代表执行成功，其他表示失败。
+ping 192.168.0.110 -c 3 &amp;&gt;/dev/null
+if [ $? -eq 0 ]
+then
+	echo &quot;能ping通&quot;
+else
+	echo &quot;不能ping通&quot;
+fi
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#注释" class="toc-link">注释</a></li><li class="toc-item toc-level-2"><a href="#变量" class="toc-link">变量</a></li><li class="toc-item toc-level-2"><a href="#运算符" class="toc-link">运算符</a></li><ul><li class="toc-item toc-level-3"><a href="#关系运算符" class="toc-link">关系运算符</a></li><li class="toc-item toc-level-3"><a href="#字符串运算符" class="toc-link">字符串运算符</a></li></ul><li class="toc-item toc-level-2"><a href="#数组" class="toc-link">数组</a></li><li class="toc-item toc-level-2"><a href="#流程控制" class="toc-link">流程控制</a></li><ul><li class="toc-item toc-level-3"><a href="#if分支语句" class="toc-link">if分支语句</a></li><li class="toc-item toc-level-3"><a href="#for-循环" class="toc-link">for 循环</a></li><li class="toc-item toc-level-3"><a href="#while-循环" class="toc-link">while 循环</a></li></ul><li class="toc-item toc-level-2"><a href="#sh-脚本接收参数" class="toc-link">sh 脚本接收参数</a></li><li class="toc-item toc-level-2"><a href="#shell-脚本例子" class="toc-link">shell 脚本例子</a></li><ul><li class="toc-item toc-level-3"><a href="#安装-docker-脚本" class="toc-link">安装 docker 脚本</a></li><li class="toc-item toc-level-3"><a href="#安装-frp-脚本" class="toc-link">安装 frp 脚本</a></li><li class="toc-item toc-level-3"><a href="#监控服务是否挂掉并自动重新启动" class="toc-link">监控服务是否挂掉并自动重新启动</a></li><li class="toc-item toc-level-3"><a href="#postgresql-sql-注入练习靶场" class="toc-link">PostgreSQL SQL 注入练习靶场</a></li></ul><li class="toc-item toc-level-2"><a href="#其它小知识" class="toc-link">其它小知识</a></li><ul><li class="toc-item toc-level-3"><a href="#关于双小括号使用" class="toc-link">关于双小括号使用</a></li><li class="toc-item toc-level-3"><a href="#关于-==-、=和-eq" class="toc-link">关于 == 、=和-eq</a></li><li class="toc-item toc-level-3"><a href="#判断命令是否执行成功" class="toc-link">判断命令是否执行成功</a></li></ul></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

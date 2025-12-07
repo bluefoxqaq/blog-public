@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Rime输入法配置 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                Rime输入法配置
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年7月28日</span>
+                <span style="margin-left: 15px;">📂 分类: 软件使用</span>
+            </div>
+
+            <article class="article-content">
+                <h2 id="设置输入法候选词横排显示" tabindex="-1"><a class="header-anchor" href="#设置输入法候选词横排显示"><span>设置输入法候选词横排显示</span></a></h2>
+<p>打开 <code>weasel.custom.yaml</code> 文件，在 <code>patch:</code> 下添加 <code>&quot;style/horizontal&quot;: true</code> 后重新部署即可。</p>
+<p><img src="/static/images/软件使用/images/image-20241022192800054.png" alt="" class="post-image"></p>
+<h2 id="自定义短语" tabindex="-1"><a class="header-anchor" href="#自定义短语"><span>自定义短语</span></a></h2>
+<p>在用户的配置目录下新建文件：<code>custom_phrase.txt</code>。填写以下内容</p>
+<pre><code class="language-shell"># Rime table
+# coding: utf-8
+#@/db_name custom_phrase.txt
+#@/db_type tabledb
+#
+# 用於【五笔拼音】系列輸入方案
+#【小狼毫】0.9.21 以上
+#
+# 請將該文件以 UTF-8 編碼保存爲
+# Rime 用戶文件夾 /custom_phrase.txt
+#
+# 碼表各字段以製表符（Tab）分隔
+# 順序爲：文字、編碼、權重（決定重碼的次序、可選）
+#
+# 雖然文本碼表編輯較爲方便，但不適合導入大量條目
+#
+# no comment
+
+1302241xxxxxxxxxxx	sfz	1
+x30224199911077403	sfz	2
+</code></pre>
+<p>注意：</p>
+<ul>
+<li>中间要用 tab 进行分隔，不要用空格</li>
+<li>权重值有的版本是越大越靠前，有些版本是相反的。</li>
+<li>记得重新部署</li>
+</ul>
+<p><img src="/static/images/软件使用/images/image-20241022193942278.png" alt="" class="post-image"></p>
+<h2 id="修改候选词数量" tabindex="-1"><a class="header-anchor" href="#修改候选词数量"><span>修改候选词数量</span></a></h2>
+<p>打开 <code>default.custom.yaml</code> 文件，在patch下增加一个空白处，注意前面空两格，添加 <code>&quot;menu/page_size&quot;: 7</code></p>
+<p><img src="/static/images/软件使用/images/image-20241022195955610.png" alt="" class="post-image"></p>
+<p>记得重新部署，然后候选词数量就变为 7 个了。</p>
+<h2 id="删除候选词" tabindex="-1"><a class="header-anchor" href="#删除候选词"><span>删除候选词</span></a></h2>
+<p>先把选字光标（用上、下键）移到要删除的用户词组上，再按下 <strong>Shift+Delete</strong> 或 Control+Delete（苹果键盘用 Shift+Fn+Delete）</p>
+<h2 id="使用-lua-脚本（明月拼音-简体字为例）" tabindex="-1"><a class="header-anchor" href="#使用-lua-脚本（明月拼音-简体字为例）"><span>使用 lua 脚本（明月拼音-简体字为例）</span></a></h2>
+<p>用 lua 脚本的原因：之前用搜狗输入法，打出特定字母可以直接显示当前的时间日期，还可以定义格式，例如 <code>2024-10-21 15:13:35</code> 这种。换了 rime 之后，没有这个功能，但是可以通过 lua 脚本来实现。</p>
+<p>参考： <a href="https://zhuanlan.zhihu.com/p/471423974">https://zhuanlan.zhihu.com/p/471423974</a> 。不太准确了。</p>
+<h3 id="1、未优化简陋版本" tabindex="-1"><a class="header-anchor" href="#1、未优化简陋版本"><span>1、未优化简陋版本</span></a></h3>
+<p>1）首先在用户文件夹下，新建 <code>rime.lua</code> 文件。将程序文件夹下的 <code>luna_pinyin.schema.yaml</code> 复制到用户文件夹下。在用户文件下创建一个 <code>lua</code> 文件夹，用来存放 lua 脚本。如下图所示。</p>
+<p><img src="/static/images/软件使用/images/image-20241022210749253.png" alt="" class="post-image"></p>
+<p>2）首先在 <code>rime.lua</code> 文件里面，添加这样一句代码：<code>image_format = require(&quot;image&quot;)</code></p>
+<p>这个有两个关键词，分别是等号左边的和括号当中双引号里面的：<code>image_format</code> 和 <code>image</code>。这两个都是可以自定义的，随便任意的字母组合。</p>
+<p>3）在 lua 文件夹里面，创建文件：<code>image.lua</code>。注意：这个文件名必须要和前面 <code>rime.lua</code> 文件里面，添加的那句 <code>image_format = require(&quot;image&quot;)</code>，括号里双引号里的值一样才行。</p>
+<p>在这个 <code>image.lua</code> 文件当中，添加我们的 lua 代码。代码建议自己学学。</p>
+<pre><code class="language-lua">--lua语言中的注释用“--”
+ local function imageformat(input, seg)
+   if (input == &quot;image&quot;) then         --关键字更改，你也可以用or语句定义多个关键字
+     yield(Candidate(&quot;image&quot;, seg.start, seg._end, os.date(&quot;%Y%m%d%H%M%S&quot;), &quot; &quot;))
+     yield(Candidate(&quot;image&quot;, seg.start, seg._end, os.date(&quot;%Y-%m-%d_%H:%M:%S&quot;), &quot; &quot;))
+     yield(Candidate(&quot;image&quot;, seg.start, seg._end, os.date(&quot;%Y-%m-%d %H:%M:%S&quot;), &quot; &quot;))
+     yield(Candidate(&quot;image&quot;, seg.start, seg._end, &quot;image&quot;, &quot; &quot;))
+   end
+end 
+return imageformat
+</code></pre>
+<p>如下图</p>
+<p><img src="/static/images/软件使用/images/image-20241023145600488.png" alt="" class="post-image"></p>
+<p>4）打开我们复制到用户目录下的 <code>luna_pinyin.schema.yaml</code> 文件。找到 engine 下的 translators，然后添加 <code>- lua_translator@image_format</code>。如下图所示</p>
+<p>注意：<code>- lua_translator@image_format</code> 中，@符号后面的，就是前面 <code>rime.lua</code> 文件里面，添加的那句 <code>image_format = require(&quot;image&quot;)</code>，等号左边的值，必须保持一致。</p>
+<p><img src="/static/images/软件使用/images/image-20241023150648077.png" alt="" class="post-image"></p>
+<p>5）添加完后，重新部署。</p>
+<p>测试：打出 <code>image</code>，会出现当前的时间。时间和格式是由 lua 代码所实现的。</p>
+<p><img src="/static/images/软件使用/images/image-20241023151037968.png" alt="" class="post-image"></p>
+<p>6）补充</p>
+<p>如果你用的是其他拼音，就复制对应的 schema.yaml 文件到用户目录，然后修改即可。</p>
+<p>经过测试：复制后，以用户目录下的 schema.yaml 文件为主，我把程序目录的 schema.yaml 文件删掉也没出问题。但不建议删。</p>
+<h3 id="2、优化后版本" tabindex="-1"><a class="header-anchor" href="#2、优化后版本"><span>2、优化后版本</span></a></h3>
+<p>使用了雾凇拼音的集成化方案后，参考了雾凇的脚本编写，对脚本进行优化。因为不会 lua 脚本，所以直接照猫画虎整出来的。</p>
+<p>参考雾凇拼音脚本所写的：</p>
+<pre><code class="language-lua">--lua语言中的注释用“--”
+-- 提高权重的原因：因为在方案中设置了大于 1 的 initial_quality，导致用户输入的值，所产出的候选项在所有词语的最后。
+local function yield_cand(seg, text)
+    local cand = Candidate('', seg.start, seg._end, text, '')
+    cand.quality = 100
+    yield(cand)
+end
+
+local function imageformat(input, seg)
+    if (input == &quot;image&quot;) then         --关键字更改，你也可以用or语句定义多个关键字
+      yield_cand(seg, os.date(&quot;%Y%m%d%H%M%S&quot;), &quot; &quot;)
+      yield_cand(seg, os.date(&quot;%Y-%m-%d_%H:%M:%S&quot;), &quot; &quot;)
+      yield_cand(seg, os.date(&quot;%Y-%m-%d %H:%M:%S&quot;), &quot; &quot;)
+    end
+end 
+return imageformat
+</code></pre>
+<p>效果：输入 image。自定义的时间格式在前，同时雾凇自带的词排在后面。</p>
+<p><img src="/static/images/软件使用/images/image-20241026232152424.png" alt="" class="post-image"></p>
+<h2 id="shift-切换中英文的问题" tabindex="-1"><a class="header-anchor" href="#shift-切换中英文的问题"><span>Shift 切换中英文的问题</span></a></h2>
+<p>主流的输入法，例如微软拼音、搜狗，可以敲 Shift 键来切换中英文输入；且如果此时正在输入拼音，则按一次 Shift 键会直接将拼音上屏。</p>
+<p>然而小狼毫默认的设置让人迷惑：左 Shift 键只切换为英文，右 Shift 键直接上屏中文。如果你习惯了主流输入法的 Shift 键模式，那么这会非常影响输入效率，尤其是对于习惯使用右 Shift 键切换中英文的用户（比如我）来说，更是麻烦。</p>
+<p>打开 <code>default.custom.yaml</code> 文件，在 <code>patch</code> 字段添加以下配置代码（注意每一行之前的空格缩进）</p>
+<pre><code class="language-yaml"># 启用Shift上屏英文并进行中英文切换
+&quot;ascii_composer/switch_key/Shift_L&quot;: commit_code 
+&quot;ascii_composer/switch_key/Shift_R&quot;: commit_code
+</code></pre>
+<p><img src="/static/images/软件使用/images/image-20241023171005544.png" alt="" class="post-image"></p>
+<h2 id="添加词库" tabindex="-1"><a class="header-anchor" href="#添加词库"><span>添加词库</span></a></h2>
+<p>参考： <a href="https://www.cnblogs.com/mendge/p/18354201">https://www.cnblogs.com/mendge/p/18354201</a></p>
+<p>1、找词库</p>
+<p>词库可以从搜狗词库转换。这里找了一个别人的词库用作演示。</p>
+<p>2、导入词库（朙月拼音为例）</p>
+<p>进入用户文件夹下操作。</p>
+<p>打开 <code>luna_pinyin.schema.yaml</code> 文件，找到如下位置，修改为 <code>dict_my_config</code>。这个是任意字符串均可，但是尽量简单，含义明了。</p>
+<pre><code class="language-yaml">translator:
+	dictionary: dict_my_config  # 原先这个默认值是 luna_pinyin，改为一个自定义的值
+	preedit_format:
+	  - xform/([nl])v/$1ü/
+	  - xform/([nl])ue/$1üe/
+	  - xform/([jqxy])v/$1u/
+</code></pre>
+<p>然后创建一个 <code>dict_my_config.dict.yaml</code> 文件。注意，<code>.dict.yaml</code> 前面就是我们在 <code>luna_pinyin.schema.yaml</code> 文件中，修改后的值，这二者是必须要一致的。</p>
+<p><strong><code>dict_my_config.dict.yaml</code> 是导入词库的总配置文件。</strong></p>
+<p>在刚创建的 <code>dict_my_config.dict.yaml</code> 文件中，添加如下内容：</p>
+<pre><code class="language-yaml">---
+name: dict_my_config
+version: &quot;2024.10.23&quot;
+sort: by_wight
+use_preset_vocabulary: true
+
+import_tables:
+    - luna_pinyin #这个是默认使用的明月拼音，没事别删
+    - dict_comprehensive # 别人的词库
+    - dict_sougou_wangluoliuxing # 搜狗词库-网络流行语
+...
+#  后面还有三个点，不要忘了
+</code></pre>
+<ul>
+<li>name：不一定要和文件名 <code>.dict.yaml</code> 前面的值保持一致，测试的时候不一致也没问题，但是尽量一致；</li>
+<li>version：管理词典的版本，规则同输入法方案定义文件中的版本号；</li>
+<li>sort：词条初始排序方式，可选填 by_weight（按词频高低排序）或 original（保持原码表中的顺序）；</li>
+<li>use_preset_vocabulary：填 true 或 false，选择是否导入默认词汇表【八股文】。</li>
+<li>import_tables：导入的词库文件名，按格式添加。</li>
+</ul>
+<p>将词库文件准备好，例如：<code>dict_sougou_wangluoliuxing.dict.yaml</code>。在开头写入如下内容，注意 name 值必须和文件名 <code>.dict.yaml</code> 前面的部分保持一致。</p>
+<pre><code class="language-yaml"># Rime dictionary
+# encoding: utf-8
+# 词库文件有要求，可以用深蓝转换工具进行转换。
+#
+# 于重新部署后生效
+#
+
+---
+name: dict_sougou_wangluoliuxing  # dict_sougou_wangluoliuxing.dict.yaml，取 .dict.yaml 前面的部分
+version: &quot;2024.10.23&quot;
+sort: by_weight
+use_preset_vocabulary: true
+...
+</code></pre>
+<p><img src="/static/images/软件使用/images/image-20241023181934060.png" alt="" class="post-image"></p>
+<p>然后，保存，重新部署。</p>
+<p>总结：以后导入词库，只需要将词库文件放入到用户目录下，改好文件名，然后添加到 <code>dict_my_config.dict.yaml</code> 后面即可。</p>
+<p><img src="/static/images/软件使用/images/image-20241023183506941.png" alt="" class="post-image"></p>
+<p>测试：为添加词库前，打出 <code>mi dao ren</code></p>
+<p><img src="/static/images/软件使用/images/image-20241023175159784.png" alt="" class="post-image"></p>
+<p>添加词库，重新部署后</p>
+<p><img src="/static/images/软件使用/images/image-20241023182322049.png" alt="" class="post-image"></p>
+<h2 id="同步设置" tabindex="-1"><a class="header-anchor" href="#同步设置"><span>同步设置</span></a></h2>
+<p>参考： <a href="https://www.mintimate.cc/zh/guide/deviceSync.html">https://www.mintimate.cc/zh/guide/deviceSync.html</a> ， <a href="https://github.com/rime/home/wiki/UserGuide#%E5%90%8C%E6%AD%A5%E7%94%A8%E6%88%B6%E8%B3%87%E6%96%99">官方wiki</a></p>
+<p>打开用户文件夹下的 <code>installation.yaml</code> 文件，添加一个指定目录。</p>
+<p>注意：Windows 用户注意 YAML 语法，反斜杠在双引号中转义，在单引号中不转义。</p>
+<pre><code class="language-yaml">distribution_code_name: Weasel
+distribution_name: &quot;小狼毫&quot;
+distribution_version: 0.16.3
+install_time: &quot;Wed Oct 23 20:43:25 2024&quot;
+installation_id: &quot;win10_zhuji&quot;  # 默认是一长串字符，可以自己修改 
+rime_version: 1.11.2
+sync_dir: 'D:\shurufa\rime_sync'  # 添加一个路径。用单引号
+</code></pre>
+<p>点击用户资料同步后，就会在指定的目录下，看到生成的词库和用户配置。</p>
+<p><img src="/static/images/软件使用/images/image-20241023205205856.png" alt="" class="post-image"></p>
+<h2 id="终极：使用集成方案" tabindex="-1"><a class="header-anchor" href="#终极：使用集成方案"><span>终极：使用集成方案</span></a></h2>
+<p>自己折腾了一段时间后，发现还是使用集成方案更好，我这里使用了雾凇拼音输入方案，同时利用坚果云进行同步词库配置，然后 Windows 端使用小狼毫，Mac 端使用鼠须管，安卓端使用小企鹅。总体上就是这样了，不想过多的将时间浪费在这上面了。</p>
+<p>安装方法就不说了，Windows 和 Mac 都很简单，安卓这里需要下载 app 本体及plugin.rime 插件，注意一下。</p>
+<h3 id="雾凇拼音安装" tabindex="-1"><a class="header-anchor" href="#雾凇拼音安装"><span>雾凇拼音安装</span></a></h3>
+<p>项目地址： <a href="https://github.com/iDvel/rime-ice">https://github.com/iDvel/rime-ice</a></p>
+<p>先把项目 clone 或者下载 zip 压缩包到本地，把压缩包解压。因为我之前用户文件夹下的方案不用了，所以直接删除了用户文件夹下的所有文件，然后把所有的文件全部复制到小狼毫的用户文件夹下，Mac 的鼠须管也是同理。</p>
+<p>这里我自己做了一些修改，将 <code>default.yaml</code> 文件里面除了雾凇拼音以外的输入法全部注释掉了，因为我用不到。同时修改了快捷键，候选词次数等，这个文档里面有很明了的注释，就不多介绍了。</p>
+<p><img src="/static/images/软件使用/images/image-20241025225022678.png" alt="" class="post-image"></p>
+<p>如果你只使用拼音，从不使用双拼的话，可以将其他 yaml 文件删除，只留下有关拼音的 yaml 文件。作者也说明可以这样：<a href="https://github.com/iDvel/rime-ice/issues/202">issues:202</a></p>
+<p>我就是这样做的，只保留了拼音，删掉了其他</p>
+<p><img src="/static/images/软件使用/images/image-20241027013056402.png" alt="" class="post-image"></p>
+<h3 id="坚果云同步" tabindex="-1"><a class="header-anchor" href="#坚果云同步"><span>坚果云同步</span></a></h3>
+<p>注意：因为安卓端输入法没有存储权限，所以不支持自定义 sync_dir，所以我只能将同步后生成的文件夹复制一份到其他目录，以便使用同步软件进行同步。详情请看 issue：  <a href="https://github.com/fcitx5-android/fcitx5-android/issues/452">issues:452</a> 和 <a href="https://github.com/fcitx5-android/fcitx5-android/issues/184">issues:184</a></p>
+<p>好在词库这个东西不需要频繁同步，每隔一段时间同步一下就好，也还行。</p>
+<p>Windows：坚果云软件</p>
+<p>Mac：坚果云软件</p>
+<p>安卓端：FolderSync 同步软件+坚果云 WebDAV 服务（不需要下载坚果云 app）</p>
+<p>小企鹅输入法同步产生的文件夹是在自己安装包目录下的 <code>data/rime</code> 里面，默认是 sync 文件夹，不可以自定义 sync_dir。需要手动将生成的文件夹复制到其他目录下，然后利用 FolderSync 软件，同步到坚果云。</p>
+<p>FolderSync 可以连接坚果云的 WebDAV 服务，将本地的文件夹同步到坚果云。</p>
+<h3 id="自定义词库" tabindex="-1"><a class="header-anchor" href="#自定义词库"><span>自定义词库</span></a></h3>
+<p>参考： <a href="https://dvel.me/posts/rime-ice/">https://dvel.me/posts/rime-ice/</a></p>
+<p>创建一个自定义的词库文件：<code>mydict.dict.yaml</code></p>
+<p>打开 <code>rime_ice.dict.yaml</code> 文件，将创建好的词库文件挂载。<strong>注意文件的位置。</strong></p>
+<p><img src="/static/images/软件使用/images/image-20250617162435912.png" alt="" class="post-image"></p>
+<p>编辑 <code>mydict.dict.yaml</code> 文件，添加自定义的词。<strong>注意格式</strong></p>
+<p>可以设置权重的值，值越小排序越靠前。</p>
+<p><img src="/static/images/软件使用/images/image-20250617162527425.png" alt="" class="post-image"></p>
+<p>修改完后，保存，重新部署。</p>
+<p>如果未生效，可能是刚才的配置有问题。查看一下日志文件夹里的日志是否有报错。</p>
+<h2 id="指定应用默认为英文输入法" tabindex="-1"><a class="header-anchor" href="#指定应用默认为英文输入法"><span>指定应用默认为英文输入法</span></a></h2>
+<p>例如打开记事本，输入法切换为英文状态。打开游戏时输入法切换为英文，这样使用游戏中的快捷键就不会出现打字的候选框了。</p>
+<p>打开 <code>weasel.custom.yaml</code> 文件，在 <code>patch</code> 中添加如下内容</p>
+<pre><code class="language-yaml">patch:
+  app_options:
+    notepad3.exe:  # 这个是运行的进程名，小写的。这里以Notepad3为例
+      ascii_mode: true
+    xxxxx111.exe:  # 多个进程的话，依次排列
+      ascii_mode: true
+</code></pre>
+<p><img src="/static/images/软件使用/images/image-20250717084739973.png" alt="" class="post-image"></p>
+<p>保存，重新部署。然后打开 Notepad3，输入法就自动切换为英文了。</p>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#设置输入法候选词横排显示" class="toc-link">设置输入法候选词横排显示</a></li><li class="toc-item toc-level-2"><a href="#自定义短语" class="toc-link">自定义短语</a></li><li class="toc-item toc-level-2"><a href="#修改候选词数量" class="toc-link">修改候选词数量</a></li><li class="toc-item toc-level-2"><a href="#删除候选词" class="toc-link">删除候选词</a></li><li class="toc-item toc-level-2"><a href="#使用-lua-脚本（明月拼音-简体字为例）" class="toc-link">使用 lua 脚本（明月拼音-简体字为例）</a></li><ul><li class="toc-item toc-level-3"><a href="#1、未优化简陋版本" class="toc-link">1、未优化简陋版本</a></li><li class="toc-item toc-level-3"><a href="#2、优化后版本" class="toc-link">2、优化后版本</a></li></ul><li class="toc-item toc-level-2"><a href="#shift-切换中英文的问题" class="toc-link">Shift 切换中英文的问题</a></li><li class="toc-item toc-level-2"><a href="#添加词库" class="toc-link">添加词库</a></li><li class="toc-item toc-level-2"><a href="#同步设置" class="toc-link">同步设置</a></li><li class="toc-item toc-level-2"><a href="#终极：使用集成方案" class="toc-link">终极：使用集成方案</a></li><ul><li class="toc-item toc-level-3"><a href="#雾凇拼音安装" class="toc-link">雾凇拼音安装</a></li><li class="toc-item toc-level-3"><a href="#坚果云同步" class="toc-link">坚果云同步</a></li><li class="toc-item toc-level-3"><a href="#自定义词库" class="toc-link">自定义词库</a></li></ul><li class="toc-item toc-level-2"><a href="#指定应用默认为英文输入法" class="toc-link">指定应用默认为英文输入法</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

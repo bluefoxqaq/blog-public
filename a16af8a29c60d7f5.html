@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        平台环境搭建 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                平台环境搭建
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年3月10日</span>
+                <span style="margin-left: 15px;">📂 分类: 安全工具使用</span>
+            </div>
+
+            <article class="article-content">
+                <h1 id="xss-平台" tabindex="-1"><a class="header-anchor" href="#xss-平台"><span>XSS 平台</span></a></h1>
+<p>项目地址： <a href="https://github.com/firesunCN/BlueLotus_XSSReceiver">https://github.com/firesunCN/BlueLotus_XSSReceiver</a></p>
+<p><strong>推荐</strong>： <a href="http://oss.lanhuli.top/install_bluelotus_xss.sh">http://oss.lanhuli.top/install_bluelotus_xss.sh</a> 使用这个脚本安装 docker 镜像，内容如下</p>
+<pre><code class="language-shell">#! /bin/bash
+# 这里映射宿主机的80端口，其它端口有问题，admin.php页面会不断刷新。80端口就没事
+docker run -d -p 80:80 --restart=always --name=bluelotus1 registry.cn-hangzhou.aliyuncs.com/lanhuli/php:5.6-apache
+# 下载源码
+docker exec bluelotus1 curl -O http://oss.lanhuli.top/bluelotus_xss.tar.gz
+# 解压
+docker exec bluelotus1 tar -xzf bluelotus_xss.tar.gz
+# 赋予权限
+docker exec bluelotus1 chmod 777 -R /var/www/html
+</code></pre>
+<p><strong>以下方式不推荐</strong></p>
+<p>自己做成了一个 docker 镜像，可以直接使用。（镜像太大，不要使用）</p>
+<pre><code class="language-bash">docker pull bluefoxqaq/bluelotus_xss_docker:2.0
+# 这里映射宿主机的80端口，其它端口有问题，admin.php页面会不断刷新。80端口就没事
+docker run -d -p 80:80 -it --name=bluelotus bluefoxqaq/bluelotus_xss_docker:2.0
+# 访问ip:80即可
+</code></pre>
+<p>登录时需要完整的地址，例如：<a href="http://ip/login.php">http://ip/login.php</a>，这个·<code>login.php</code>不会自动添加。</p>
+<p>镜像制作过程</p>
+<p>下载所需要的文件，解压后是个名为 xcc 的文件夹，进入 xcc 文件夹，运行 docker build 命令</p>
+<pre><code class="language-bash">docker build -f ./Dockerfile -t bluelotus_docker:1.0 .  # 注意后面的点号
+</code></pre>
+<p>所需文件下载地址：<a href="https://lanhuli.lanzoul.com/iMIEu1ok2qla">xcc</a> 。其中 Dockerfile 文件内容如下：</p>
+<pre><code class="language-Dockerfile">FROM debian:9.4
+
+# 上传apt源配置
+COPY ./sources.list /etc/apt/sources.list
+# 安装Nginx
+RUN apt update ; apt install nginx -y
+# 上传Nginx配置
+COPY mynginx.conf /etc/nginx/sites-enabled/default
+
+# 上传php源码
+COPY php-5.6.4 /root/php-5.6.4
+WORKDIR /root/php-5.6.4
+RUN apt install gcc make libxml2 libxml++2.6-dev -y # 安装编译工具
+RUN mkdir /usr/local/php&amp;&amp;mkdir /usr/local/php/5.6  # 创建安装目录
+RUN ./configure --prefix=/usr/local/php/5.6 --with-config-file-path=/usr/local/php/5.6 --enable-fpm --enable-cli  # php安装脚本
+RUN make &amp;&amp; make install  # 编译安装
+RUN cp php.ini-production /usr/local/php/5.6/php.ini&amp;&amp;cp ./sapi/fpm/init.d.php-fpm /etc/init.d/php5.6-fpm&amp;&amp;chmod +x /etc/init.d/php5.6-fpm
+# 上传php-fpm.conf
+COPY php-fpm.conf /usr/local/php/5.6/etc/php-fpm.conf
+RUN groupadd nobody  # 添加nobody组
+
+# 上传网址源码
+RUN rm -r /var/www/html
+COPY bluelotus /var/www/html
+RUN chmod -R 777 /var/www/html
+
+EXPOSE 80
+
+#启动Nginx和php
+COPY start_nginx_php.sh /root/start_nginx_php.sh
+WORKDIR /root/
+RUN chmod 777 /root/start_nginx_php.sh
+CMD [&quot;sh&quot;,&quot;-c&quot;,&quot;./start_nginx_php.sh&quot;]
+</code></pre>
+<pre><code class="language-bash">docker cp xx c75945d9081e:/etc/apt/sources.list
+docker cp php-5.6.4 c75945d9081e:/root/php-5.6.4
+apt update
+apt install nginx -y    # 安装Nginx
+
+
+# 将源码上传
+rm /var/www/html/*
+docker cp bluelotus/ c75945d9081e:/var/www/html/
+cp -r /var/www/html/bluelotus/* /var/www/html/&amp;&amp;rm -r /var/www/html/bluelotus
+chmod -R 777 /var/www/html
+
+# nginx配置文件
+docker cp mynginx.conf c75945d9081e:/etc/nginx/sites-enabled/mynginx.conf
+
+
+
+workdir /root/php-5.6.4
+
+apt install gcc make libxml2 libxml++2.6-dev -y    # 安装php编译工具
+
+mkdir /usr/local/php&amp;&amp;mkdir /usr/local/php/5.6
+
+# php安装脚本
+./configure --prefix=/usr/local/php/5.6 --with-config-file-path=/usr/local/php/5.6 --enable-fpm --enable-cli
+
+# 编译安装
+make &amp;&amp; make install
+
+
+# 复制
+cp php.ini-production /usr/local/php/5.6/php.ini&amp;&amp;cp ./sapi/fpm/init.d.php-fpm /etc/init.d/php5.6-fpm&amp;&amp;chmod +x /etc/init.d/php5.6-fpm
+
+# 复制php-fpm.conf
+
+# 添加
+groupadd nobody
+
+/etc/init.d/php5.6-fpm start  # 启动php
+service nginx start    # 启动nginx
+/etc/init.d/php5.6-fpm start&amp;&amp;service nginx start
+# 复制nginx配置文件
+/etc/nginx/sites-enabled/default  # 这是个连接
+
+
+</code></pre>
+<h1 id="dns-log-平台" tabindex="-1"><a class="header-anchor" href="#dns-log-平台"><span>DNS log 平台</span></a></h1>
+<p>项目地址： <a href="https://github.com/lanyi1998/DNSlog-GO">https://github.com/lanyi1998/DNSlog-GO</a></p>
+<p>准备一个阿里云的域名：<code>huli111.xyz</code>，一台公网服务器：<code>43.163.97.214</code></p>
+<p>添加一条 A 记录：将 <code>log.huli111.xyz</code> 指向服务器的 IP。然后再添加一条 NS 记录，将 <code>dns.log.huli111.xyz</code> 指向 <code>log.huli111.xyz</code></p>
+<p>主机记录值可以随意填写，但是不要搞错指定关系</p>
+<p><img src="/static/images/安全工具使用/images/image-20250225061626461.png" alt="" class="post-image"></p>
+<p>使用 docker 搭建</p>
+<pre><code class="language-shell">wget https://raw.githubusercontent.com/lanyi1998/DNSlog-GO/master/config.yaml
+#修改你的config.yaml文件
+docker run -d --restart=always -p 53:53 -p 53:53/udp -p 8000:8000 -v `pwd`/config.yaml:/DNSlog-GO/config.yaml --name dnslog --privileged lanyi1998/dnslog-go:latest
+</code></pre>
+<p>记得要开启服务器的 53（tcp/udp）和 8000 端口。</p>
+<p>config.yaml 文件内容</p>
+<pre><code class="language-text">HTTP:
+  port: 8000 //http web监听端口
+  #{&quot;token&quot;:&quot;用户对应子域名&quot;}  //其中，token 是访问 web 页面的密码
+  user: { &quot;admin&quot;: &quot;admin&quot; } //用户admin 对应的dnslog子域名是 admin.demo.com
+  consoleDisable: false  //是否关闭web页面
+Dns:
+  domain: demo.com //dnslog域名
+</code></pre>
+<p><img src="/static/images/安全工具使用/images/image-20250225062239341.png" alt="" class="post-image"></p>
+<h1 id="hfish-蜜罐" tabindex="-1"><a class="header-anchor" href="#hfish-蜜罐"><span>HFish 蜜罐</span></a></h1>
+<p>下载安装： <a href="https://hfish.net/#/">https://hfish.net/#/</a></p>
+<h1 id="httpwaf" tabindex="-1"><a class="header-anchor" href="#httpwaf"><span>httpwaf</span></a></h1>
+<p>安装：git clone <a href="https://gitee.com/httpwaf/httpwaf.git">https://gitee.com/httpwaf/httpwaf.git</a></p>
+<p>chmod +x ./himonitor</p>
+<p>./himonitor</p>
+<p>启动运行:  ./himonitor</p>
+<p>后台模式运行:   ./himonitor daemon</p>
+<p>停止运行:  ./himonitor stop</p>
+<p>卸载 :   rm  /hihttps/ -rf</p>
+<p>默认没加开机启动，请自行把 himonitor 加入服务器开机启动程序</p>
+<h1 id="靶场环境搭建" tabindex="-1"><a class="header-anchor" href="#靶场环境搭建"><span>靶场环境搭建</span></a></h1>
+<p>oracle 数据库靶场搭建</p>
+<p>参考： <a href="https://blog.csdn.net/AomCC/article/details/134965130">https://blog.csdn.net/AomCC/article/details/134965130</a></p>
+<pre><code class="language-shell">docker pull registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle-11g:latest  # 下载oracle11g镜像
+docker run -d -p 11521:1521 -p 10022:22 -p 18080:8080 -e ORACLE_ALLOW_REMOTE=true --name=oracle11g registry.cn-hangzhou.aliyuncs.com/lanhuli/oracle-11g:latest
+
+# web环境下载，直接使用php-apache-oracle镜像，拆箱即用
+docker pull registry.cn-hangzhou.aliyuncs.com/lanhuli/apache-php-oracle:latest
+docker run --name=apache-php-oracle --restart=always -p 8080:80 -d -v /var/www/html:/var/www/html registry.cn-hangzhou.aliyuncs.com/lanhuli/apache-php-oracle:latest
+</code></pre>
+<p>在 <code>/var/www/html</code> 目录下新建 <code>test.php</code></p>
+<pre><code class="language-php">&lt;?php
+$username = 'system';  // 数据库用户
+$password = 'oracle';  // 数据库密码
+$connectText = '//192.168.31.212:11521/XE';  # ip地址
+$conn = oci_connect($username, $password, $connectText);
+if (!$conn) {
+    $e = oci_error();
+    echo 'Oracle connect failed &lt;br /&gt;';
+    exit($e['message']);
+}
+echo 'Oracle connect ok'.&quot;&lt;br&gt;&quot;;
+?&gt;
+</code></pre>
+<p>访问 <code>http://192.168.31.212/test.php</code>，出现 <code>Oracle connect ok</code> 即成功</p>
+<p>连接数据库，创建 user 表</p>
+<pre><code class="language-sql">-- 创建表  
+ CREATE TABLE users (  
+     id number,  
+     name varchar(500),  
+     surname varchar(1000)  
+ );  
+  
+ INSERT INTO users (id, name, surname) VALUES (1, 'luther', 'blisset');  
+ INSERT INTO users (id, name, surname) VALUES (2, 'fluffy', 'bunny');  
+ INSERT INTO users (id, name, surname) VALUES (3, 'wu', 'ming');  
+ INSERT INTO users (id, name, surname) VALUES (4, 'sqlmap/1.0-dev (http://sqlmap.org)', 'user agent header');  
+ INSERT INTO users (id, name, surname) VALUES (5, NULL, 'nameisnull');  
+ commit;
+-- 查询user表
+select * from users;
+</code></pre>
+<p>在 <code>/var/www/html</code> 目录下新建 <code>sql.php</code></p>
+<pre><code class="language-php"> &lt;?php
+ $username = 'system';
+ $password = 'oracle';
+ $connectText = '//192.168.31.212:11521/XE';
+ $conn = oci_connect($username, $password, $connectText);
+ if (!$conn) {
+     $e = oci_error();
+     echo 'Oracle connect failed &lt;br /&gt;';
+     exit($e['message']);
+ }
+ echo 'Oracle connect ok' . &quot;&lt;br&gt;&quot;;
+ // Prepare the statement
+ if (!isset($_GET['id']) || $_GET['id'] == null) {
+     echo &quot;oracle sqlinjection test: oracle_test.php?id=1&lt;/br&gt;&quot;;
+     $stid = oci_parse($conn, &quot;select * from USERS&quot;);
+ } else {
+     //SQL injection!!!!!!
+     $stid = oci_parse($conn, &quot;SELECT * FROM users where id=&quot; . $_GET['id']);
+ }
+ if (!$stid) {
+     $e = oci_error($conn);
+     exit($e['message']);
+ }
+ // Perform the logic of the query
+ $r = oci_execute($stid);
+ if (!$r) {
+     $e = oci_error($stid);
+     exit($e['message']);
+ }
+ // Fetch the results of the query
+ print &quot;&lt;table border='1'&gt;\n&quot;;
+ while ($row = oci_fetch_array($stid, OCI_ASSOC+OCI_RETURN_NULLS)) {
+     print &quot;&lt;tr&gt;\n&quot;;
+     foreach ($row as $item) {
+         $item = ($item !== null ? mb_convert_encoding($item, 'utf-8', 'gbk') : &quot; &quot;);
+         print &quot;    &lt;td&gt;&quot; . $item . &quot;&lt;/td&gt;\n&quot;;
+     }
+     print &quot;&lt;/tr&gt;\n&quot;;
+ }
+ print &quot;&lt;/table&gt;\n&quot;;
+ oci_free_statement($stid);
+ oci_close($conn);
+ ?&gt;
+</code></pre>
+<p>访问 <code>http://192.168.31.212/sql.php</code>，如下图</p>
+<p><img src="/static/images/安全工具使用/images/image-20240417170944644.png" alt="" class="post-image"></p>
+<h2 id="webgoat" tabindex="-1"><a class="header-anchor" href="#webgoat"><span>WebGoat</span></a></h2>
+<p>项目地址： <a href="https://github.com/WebGoat/WebGoat">https://github.com/WebGoat/WebGoat</a></p>
+<p>docker 安装：使用 docker 安装方便，jar 包安装需要注意 java 版本（java 低版本不可用）</p>
+<pre><code class="language-shell">docker search webgoat # 搜寻镜像
+docker pull webgoat/webgoat-8.0  # 拉取镜像
+docker run --name webgoat -p 8080:8080 -it webgoat/webgoat-8.0 # 运行
+</code></pre>
+<p>访问地址： <a href="http://101.43.245.6:8080/WebGoat">http://101.43.245.6:8080/WebGoat</a></p>
+<p>参考： <a href="https://blog.csdn.net/qq_42620328/article/details/108392308">https://blog.csdn.net/qq_42620328/article/details/108392308</a></p>
+<h1 id="域环境搭建" tabindex="-1"><a class="header-anchor" href="#域环境搭建"><span>域环境搭建</span></a></h1>
+<h2 id="前提准备" tabindex="-1"><a class="header-anchor" href="#前提准备"><span>前提准备</span></a></h2>
+<p>所有主机网络设置均为<strong>仅主机模式</strong>，子网 IP 为 <code>192.168.17.0</code>，所有主机 IP 均为静态 IP。<strong>所有主机防火墙尽可能关闭</strong>，否则可能导致无法通信。</p>
+<p><img src="/static/images/安全工具使用/images/image-20230518221850527.png" alt="" class="post-image"></p>
+<h2 id="主机配置" tabindex="-1"><a class="header-anchor" href="#主机配置"><span>主机配置</span></a></h2>
+<p>参考： <a href="https://blog.csdn.net/weixin_54977781/article/details/124089815">https://blog.csdn.net/weixin_54977781/article/details/124089815</a>  ， <a href="https://blog.csdn.net/w1304099880/article/details/114535101">这篇文章也可以</a></p>
+<p>域控：Windows server 2012 R 2</p>
+<p>设置 IP 地址：<code>192.168.17.17</code>，子网掩码：<code>255.255.255.0</code>， DNS 服务器地址：<code>192.168.17.17</code> 。更改主机名称：<code>DC-2012R2</code></p>
+<p>域主机：win 7</p>
+<p>设置 IP 地址：<code>192.168.17.18</code>，子网掩码：<code>255.255.255.0</code>， DNS 服务器地址：<code>192.168.17.17</code> 。更改主机名称：<code>WIN7-64</code></p>
+<p><strong>注意</strong>：这里配置好后，域内机器是可以互相访问的，但是<strong>无法访问外网</strong>。如果需要域内机器访问外网，需进行其它的网络配置。</p>
+<p>AD 域证书服务</p>
+<p>DAC 动态访问控制： <a href="http://www.5dmail.net/html/2014-5-15/2014515121220.htm">http://www.5dmail.net/html/2014-5-15/2014515121220.htm</a></p>
+<h2 id="域内机器上外网设置" tabindex="-1"><a class="header-anchor" href="#域内机器上外网设置"><span>域内机器上外网设置</span></a></h2>
+<p><s>这个参考不适用当前虚拟机环境搭建</s>： <a href="https://www.cnblogs.com/dongcom/p/10440649.html">https://www.cnblogs.com/dongcom/p/10440649.html</a></p>
+<p>1）设置网络连接共享，点击确定，**他会把 VMnet 1 网卡的 ip 地址更改掉。然后我们再把 VMnet 1 改回 <code>192.168.17.1</code></p>
+<p><img src="/static/images/安全工具使用/images/image-20230525172251997.png" alt="" class="post-image"></p>
+<p>2）将==域控 AD== 的网关和 dns 服务器改为 <code>192.168.17.1</code>，也就是 VMnet 1 的地址。设置好后，域控就可以访问外网了。</p>
+<p><img src="/static/images/安全工具使用/images/image-20230525174035175.png" alt="" class="post-image"></p>
+<p>3）其它的域内机器需要访问外网只需要把网关设置为 VMnet 1 网卡的 ip 地址即可</p>
+<p><img src="/static/images/安全工具使用/images/image-20230525174550681.png" alt="" class="post-image"></p>
+<p>注意：用户 pc 的 DNS 服务器还是域控的 ip。因为我们在访问外网时（如 <code>baidu.com</code>），他会先进行 DNS 解析，将这个 DNS 请求发送给<strong>域控制器</strong>，域控制器在转发给 VMnet 1（<code>192.168.17.1</code>）。</p>
+<p><img src="/static/images/安全工具使用/images/image-20230525180014481.png" alt="" class="post-image"></p>
+<h1 id="oracle-数据库安装" tabindex="-1"><a class="header-anchor" href="#oracle-数据库安装"><span>oracle 数据库安装</span></a></h1>
+<p>参考： <a href="https://blog.csdn.net/Evening_breeze_/article/details/113988231">https://blog.csdn.net/Evening_breeze_/article/details/113988231</a></p>
+<p>数据库密码不要使用 <code>@</code> 符号。</p>
+<p>oracle 19 c 的各种服务： <a href="https://blog.csdn.net/weixin_41620184/article/details/107288411">https://blog.csdn.net/weixin_41620184/article/details/107288411</a></p>
+<p><img src="/static/images/安全工具使用/images/image-20230527103353731.png" alt="" class="post-image"></p>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#webgoat" class="toc-link">WebGoat</a></li><li class="toc-item toc-level-2"><a href="#前提准备" class="toc-link">前提准备</a></li><li class="toc-item toc-level-2"><a href="#主机配置" class="toc-link">主机配置</a></li><li class="toc-item toc-level-2"><a href="#域内机器上外网设置" class="toc-link">域内机器上外网设置</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

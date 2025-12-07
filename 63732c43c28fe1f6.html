@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        博客网站搭建 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                博客网站搭建
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年8月26日</span>
+                <span style="margin-left: 15px;">📂 分类: 杂记</span>
+            </div>
+
+            <article class="article-content">
+                <h2 id="使用-hexo-搭建博客" tabindex="-1"><a class="header-anchor" href="#使用-hexo-搭建博客"><span>使用 Hexo 搭建博客</span></a></h2>
+<h3 id="安装部署" tabindex="-1"><a class="header-anchor" href="#安装部署"><span>安装部署</span></a></h3>
+<p>安装NodeJs： <a href="https://nodejs.org/en/download">https://nodejs.org/en/download</a></p>
+<p>安装Git： <a href="https://git-scm.com/download/win">https://git-scm.com/download/win</a></p>
+<p>安装 hexo，输入以下命令</p>
+<pre><code class="language-shell">npm install hexo-cli -g   # 安装hexo脚手架
+hexo init blog            # blog是自定义文件夹名字
+cd blog
+hexo server    # 启动hexo
+</code></pre>
+<p>注意：网络问题可能有点慢。</p>
+<p>安装插件（看个人情况安装）</p>
+<pre><code class="language-shell">npm install hexo-renderer-pug hexo-renderer-stylus --save # 必须安装，不然无法运行，会报错
+npm install https://github.com/BluefoxQAQ/hexo-asset-image.git --save # 插入图片用的插件
+npm install hexo-generator-search --save # 安装搜索插件
+# 主题使用本地静态js，cdn配置相关，可选。需要和主题版本最新，否则可能报错。见下文butterfly主题配置cdn
+npm install hexo-butterfly-extjs --save
+npm install hexo-deployer-git --save  # 安装github部署插件
+npm install hexo-deployer-ftpsync --save  # 安装FTP部署插件
+npm install https://github.com/BluefoxQAQ/hexo-deployer-ali-oss.git --save # 阿里云OSS一键部署插件
+</code></pre>
+<p>安装 butterfly 主题：在根目录运行命令</p>
+<pre><code class="language-shell">git clone -b master https://gitee.com/immyw/hexo-theme-butterfly.git themes/butterfly
+</code></pre>
+<p>官方文档： <a href="https://butterfly.js.org/posts/21cfbf15/">https://butterfly.js.org/posts/21cfbf15/</a></p>
+<h3 id="hexo-简单命令" tabindex="-1"><a class="header-anchor" href="#hexo-简单命令"><span>hexo 简单命令</span></a></h3>
+<pre><code class="language-bash">hexo new &quot;文章名字&quot;       # 新建文章
+hexo new post -p /后端/test.md # 在指定目录下新建文章
+hexo new page &quot;页面名字&quot;  # 新建页面
+hexo generate            # 生成静态页面至public目录
+hexo server              # 开启预览访问端口（默认端口4000，'ctrl + c'关闭server）
+hexo s -p 5000           # 更换端口
+hexo deploy              # 上传部署，大部分人是部署到GitHub，需要配置
+hexo clean               # 清除缓存
+hexo help                # 查看帮助
+hexo version             # 查看Hexo的版本
+缩写命令：
+hexo n == hexo new
+hexo g == hexo generate
+hexo s == hexo server
+hexo d == hexo deploy
+</code></pre>
+<h3 id="配置文件" tabindex="-1"><a class="header-anchor" href="#配置文件"><span>配置文件</span></a></h3>
+<h4 id="hexo-配置" tabindex="-1"><a class="header-anchor" href="#hexo-配置"><span>hexo 配置</span></a></h4>
+<pre><code class="language-yaml"># Site
+title: 蓝狐狸
+subtitle: Hello and welcome
+description: '我很懒'
+keywords:
+author: 蓝狐狸
+language: zh-CN
+timezone: ''
+
+# 设置URL
+url: https://www.lanhuli.top
+# 自定义文章链接，这里使用hash值
+permalink: :hash.html
+# 资源文件夹，创建文章时自动创建同名文件夹
+post_asset_folder: true
+# 更换主题
+theme: butterfly
+
+使用ftp上传
+deploy:
+  type: ftpsync #上传方式，固定ftpsync
+  host: xxx.xxx.xxx.xxx #ftp地址
+  user: ****	#帐号
+  pass: ****	#密码
+  remote: /webroot #上传至哪个目录
+  port: 21	#端口
+
+</code></pre>
+<h4 id="butterfly-主题配置" tabindex="-1"><a class="header-anchor" href="#butterfly-主题配置"><span>butterfly 主题配置</span></a></h4>
+<p>顶部导航栏</p>
+<pre><code class="language-yml">menu:
+  首页: / || fas fa-home
+  # 具体分类||fas fa-archive:
+    # web: /categories/web前端/ || fas fa-music
+  标签: /tags/ || fas fa-tags
+  分类: /categories/ || fas fa-folder-open
+  # List||fas fa-list:
+    # Music: /music/ || fas fa-music
+    # Movie: /movies/ || fas fa-video
+  # Link: /link/ || fas fa-link
+  关于: /about/ || fas fa-heart
+</code></pre>
+<p>代码块：只修改样式为 mac，其它默认即可</p>
+<pre><code class="language-yaml">highlight_theme: mac
+</code></pre>
+<p>网站图标：默认使用的是butterfly主题的图标，在 <code>\blog\themes\butterfly\source\img</code> 目录下</p>
+<pre><code class="language-yaml"># Favicon（網站圖標）
+favicon: /img/favicon.png
+</code></pre>
+<p>头像设置</p>
+<pre><code class="language-yml">avatar:
+  img: /img/avatar.jpg    # 自定义图片
+  effect: false   # 不开启旋转
+</code></pre>
+<p>主页背景图片：</p>
+<pre><code class="language-yaml"># The banner image of home page
+index_img: /img/background.png
+</code></pre>
+<p>主页侧边栏设置(aside)</p>
+<pre><code class="language-yaml"># aside (側邊欄)
+# --------------------------------------
+aside:
+  enable: true
+  hide: false
+  button: true
+  mobile: true # display on mobile
+  position: right # left or right，显示在右边
+  display:
+    archive: true
+    tag: true
+    category: true
+  card_author:
+    enable: true
+    description:
+    button:
+      enable: false  # 默认true，不喜欢，改为false
+      icon: fab fa-github
+      text: Follow Me
+      link: https://github.com/xxxxxx
+  card_announcement:
+    enable: true
+    content: 随便写写，随缘更新。
+  card_recent_post:
+    enable: true  # 最新文章
+    limit: 5 # if set 0 will show all
+    sort: date # date or updated
+    sort_order: # Don't modify the setting unless you know how it works
+  card_categories:
+    enable: false  # 显示所有分类
+    limit: 8 # if set 0 will show all
+    expand: none # none/true/false
+    sort_order: # Don't modify the setting unless you know how it works
+  card_tags:
+    enable: false  # 显示所有标签
+    limit: 40 # if set 0 will show all
+    color: false
+    orderby: random # Order of tags, random/name/length
+    order: 1 # Sort of order. 1, asc for ascending; -1, desc for descending
+    sort_order: # Don't modify the setting unless you know how it works
+  card_archives:
+    enable: false  # 显示归档
+    type: monthly # yearly or monthly
+    format: MMMM YYYY # eg: YYYY年MM月
+    order: -1 # Sort of order. 1, asc for ascending; -1, desc for descending
+    limit: 8 # if set 0 will show all
+    sort_order: # Don't modify the setting unless you know how it works
+  card_webinfo:
+    enable: false  # 显示网站咨询
+    post_count: true
+    last_push_date: true
+    sort_order: # Don't modify the setting unless you know how it works
+  card_post_series:
+    enable: true  # 排序
+    orderBy: 'date' # Order by title or date
+    order: -1 # Sort of order. 1, asc for ascending; -1, desc for descending
+</code></pre>
+<p>顶部图片：直接透明化</p>
+<pre><code class="language-yaml"># If the banner of page not setting, it will show the top_img
+default_top_img: Transparent
+</code></pre>
+<p>404 页面</p>
+<pre><code class="language-yaml">error_404:
+  enable: true  # 开启主题自带的404页面
+  subtitle: 'Page Not Found'
+  background: https://i.loli.net/2020/05/19/aKOcLiyPl2JQdFD.png
+</code></pre>
+<p>文章目录设置</p>
+<pre><code class="language-yaml"># toc (目錄)
+toc:
+  post: true  # 文章页是否显示 TOC
+  page: false  # 普通页面是否显示 TOC
+  number: true # 是否显示章节数
+  expand: true  # 是否展开 TOC
+  style_simple: true # for post  简洁模式（侧边栏只显示 TOC, 只对文章页有效 ）
+  scroll_percent: true # 是否显示滚动进度百分比
+</code></pre>
+<p>文章过期提醒：以更新时间为基准</p>
+<pre><code class="language-yaml"># Displays outdated notice for a post (文章過期提醒)
+noticeOutdate:
+  enable: true
+  style: flat # style: simple/flat
+  limit_day: 365 # When will it be shown
+  position: top # position: top/bottom
+  message_prev: 这篇文章距离更新已经过了
+  message_next: 天，其中某些内容可能已经过时了。
+  # 这篇文章距离更新已经过了 365 天，其中某些内容可能已经过时了。
+</code></pre>
+<p>文章分享</p>
+<pre><code class="language-yaml"># 注意：只能二选一
+# Share.js
+# https://github.com/overtrue/share.js
+sharejs:
+  enable: true  # 默认true，不喜欢分享，可以设置为false
+  sites: facebook,twitter,wechat,weibo,qq
+
+# AddToAny
+# https://www.addtoany.com/
+addtoany:
+  enable: false  # 同上
+  item: facebook,twitter,wechat,sina_weibo,facebook_messenger,email,copy_link
+</code></pre>
+<p>设置网站背景</p>
+<pre><code class="language-yaml">background: url(/img/background.png) # 完美
+footer_bg: Transparent
+</code></pre>
+<p>动态彩带背景：没开启</p>
+<pre><code class="language-yaml"># Fluttering Ribbon (動態彩帶)
+canvas_fluttering_ribbon:
+  enable: false
+  mobile: false
+</code></pre>
+<p>鼠标点击特效：看你喜欢哪个，我用的烟火特效</p>
+<pre><code class="language-yaml">fireworks:
+  enable: true
+  zIndex: 9999 # -1 or 9999
+  mobile: false
+</code></pre>
+<p>页面美化：没开启，个人觉得不开也挺好的。</p>
+<pre><code class="language-yaml"># Beautify (美化頁面顯示)
+beautify:
+  enable: false
+  field: post # site/post
+  title-prefix-icon: # '\f0c1'
+  title-prefix-icon-color: # '#F47466'
+</code></pre>
+<p>全局字体设置</p>
+<pre><code class="language-yaml"># Global font settings
+# Don't modify the following settings unless you know how they work (非必要不要修改)
+font:
+  global-font-size:
+  code-font-size:
+  font-family: Microsoft YaHei
+  code-font-family: consolas
+</code></pre>
+<p>主页 subtitle</p>
+<pre><code class="language-yaml"># the subtitle on homepage (主頁subtitle)
+subtitle:
+  enable: true
+  # Typewriter Effect (打字效果)
+  effect: true
+  # Customize typed.js (配置typed.js)
+  # https://github.com/mattboldt/typed.js/#customization
+  typed_option:
+  # source 調用第三方服務
+  # source: false 關閉調用
+  # source: 1  調用一言網的一句話（簡體） https://hitokoto.cn/
+  # source: 2  調用一句網（簡體） https://yijuzhan.com/
+  # source: 3  調用今日詩詞（簡體） https://www.jinrishici.com/
+  # subtitle 會先顯示 source , 再顯示 sub 的內容
+  source: false
+  # 如果關閉打字效果，subtitle 只會顯示 sub 的第一行文字
+  sub:
+    - 生活并不会总被预料，有意外才是生活。
+</code></pre>
+<p>CDN 更换</p>
+<p>网站有时候样式显示不出来，可能是 CDN 挂了。默认是<strong>jsdelivr</strong>，可以改成<strong>unpkg</strong></p>
+<pre><code class="language-yaml"># CDN
+# Don't modify the following settings unless you know how they work
+# 非必要請不要修改
+CDN:
+  # The CDN provider of internal scripts (主題內部 js 的 cdn 配置)
+  # option: local/jsdelivr/unpkg/cdnjs/custom
+  # Dev version can only choose. ( dev版的主題只能設置為 local )
+  internal_provider: local
+
+  # The CDN provider of third party scripts (第三方 js 的 cdn 配置)
+  # option: local/jsdelivr/unpkg/cdnjs/custom
+  # when set it to local, you need to install hexo-butterfly-extjs
+  third_party_provider: unpkg
+</code></pre>
+<p>如果使用本地资源，需要改为 third_party_provider: local，同时安装 hexo-butterfly-extjs 插件。</p>
+<p>注意：hexo-butterfly-extjs 插件对 butterfly 主题版本有一定要求，建议使用最新版本主题或安装低版本插件，否则运行 hexo g 命令时报错。</p>
+<h3 id="多端同步问题" tabindex="-1"><a class="header-anchor" href="#多端同步问题"><span>多端同步问题</span></a></h3>
+<p>在多台电脑上编辑博客内容，可以用git分支进行同步，但是个人觉得每次都要pull和push有点麻烦。我个人使用坚果云同步 <code>source</code> 目录，配置文件和模板文件上传云盘，至于 hexo 环境和主题只需要在开始安装一次就行。</p>
+<p>当我更换新电脑时，重新安装hexo环境、主题、插件，把配置文件从云盘下载到根目录，在用坚果云将 <code>source</code> 目录同步过来就行了。这样，不管在哪一台电脑上编辑文章，坚果云会自动帮我同步至最新。</p>
+<h2 id="迁移到-hugo" tabindex="-1"><a class="header-anchor" href="#迁移到-hugo"><span>迁移到 Hugo</span></a></h2>
+<h3 id="从-hexo-转到-hugo" tabindex="-1"><a class="header-anchor" href="#从-hexo-转到-hugo"><span>从 hexo 转到 hugo</span></a></h3>
+<p>hugo 的环境安装比 hexo 要简单，hugo 下个二进制文件就行，hexo 还要下载 nodeJS 和一堆 npm 包，而且下载的时候因为网络问题还慢，所以就换了 hugo。</p>
+<p>之前用hexo时用的主题是butterfly，配置起来挺简单，文档全，也挺好看的。换了hugo之后，找了不少主题，最终选择用了 <code>FixIt</code></p>
+<p>FixIt 主题很简洁，简单，够用，而且还有中文文档，上手挺快的。</p>
+<p>Hugo 常用命令</p>
+<pre><code class="language-shell">hugo version  # 查看版本
+hugo env      # 版本和环境详细信息
+
+# 创建项目
+hugo new site hugo-demo  # 会在当前文件夹下创建 hugo-demo 文件夹
+##### hugo-demo文件夹下的目录结构
+├─config.toml # 配置文件
+├─archetypes
+│      default.md
+├─content     # 存放博客和单页文章
+├─data        # 存放其他数据
+├─layouts     
+├─public      # 博客构建后的静态文件路径
+├─static      # 用于存放静态资源
+└─themes      # 主题路径
+#####
+
+# 进入 hugo-demo 文件夹
+hugo new posts/my-first-post.md  # 文章在\content\posts里面
+
+
+# 启动
+hugo server -D  # 显示草稿文章
+</code></pre>
+<h3 id="hugo-使用-github-actions-自动部署" tabindex="-1"><a class="header-anchor" href="#hugo-使用-github-actions-自动部署"><span>Hugo 使用 GitHub Actions 自动部署</span></a></h3>
+<p>创建两个仓库，一个用来放 Hugo 生成的静态文件（public），一个用来放 Hugo 的博客项目（private）</p>
+<p>创建 token，然后将 token 添加到 private 仓库的环境变量当中去</p>
+<p><img src="/static/images/杂记/images/image-20250405025417956.png" alt="" class="post-image"></p>
+<p>使用 git 管理本地的 blog 项目</p>
+<p>在博客根目录中创建 <code>.github/workflows/</code> 文件夹（可参考 Github 的 Workflow 有关内容），然后添加一个 yaml 文件，内容如下：</p>
+<pre><code class="language-yaml">name: deploy
+
+# 代码提交到main分支时触发github action
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest                                      # 在什么环境执行
+    steps:                                                      # 步骤
+        - name: Checkout                                        # 第一步 Checkout
+          uses: actions/checkout@v4
+          with:
+              fetch-depth: 0
+
+        # - name: Update Submodule                                # 第二步 更新子模块
+        #   run: git submodule update --init --recursive
+
+        - name: Setup Hugo                                      # 第三步 Hugo 配置
+          uses: peaceiris/actions-hugo@v3
+          with:
+              hugo-version: '0.144.2'                           # 使用的 Hugo 版本
+              extended: true                                    # 是否使用 extended 版本
+
+        - name: Build Web                                       # 第四步 构建
+          run: hugo -D                                          # 构建命令
+
+        - name: Deploy Web                                      # 第四步 发布
+          uses: peaceiris/actions-gh-pages@v4
+          with:
+              PERSONAL_TOKEN: ${{ secrets.你的KEY名称 }}
+              EXTERNAL_REPOSITORY: 你的Github帐号/你的Github帐号.github.io
+              PUBLISH_BRANCH: main
+              PUBLISH_DIR: ./public
+              commit_message: auto deploy
+
+</code></pre>
+<p>注意修改一下几点</p>
+<ul>
+<li>hugo-version：修改你自己的版本，是否使用 extended</li>
+<li>如果定制主题后不想动态更新，也可以去掉第二步，本地也去掉 Submodule。</li>
+<li><code>PERSONAL_TOKEN</code> 指的是在 <code>hugo_demo_quickstart</code> 中配置的 Sercet 名称，不是 Token 本身，注意只要把“你的 KEY 名称”替换即可，“$ {{ secrets.xx }} ”格式保持不变。</li>
+</ul>
+<h2 id="迁移到-mkdocs" tabindex="-1"><a class="header-anchor" href="#迁移到-mkdocs"><span>迁移到 mkdocs</span></a></h2>
+<p>为了把笔记也加上去，就又改用 mkdocs 了。因为笔记是采用 markdown 方式记录的，但是 Hugo 需要在 md 文件添加元数据，mkdocs 可以不用添加，所以就改为用 mkdocs 了。</p>
+<p>1、本地安装使用</p>
+<p>需要 Python 环境和 pip，自行安装即可</p>
+<pre><code class="language-shell"># 安装mkdocs，使用第三方镜像源快一点
+pip3 install -i https://pypi.tuna.tsinghua.edu.cn/simple mkdocs
+
+# 安装主题。使用 material 主题
+pip install mkdocs-material
+</code></pre>
+<p>初始化项目</p>
+<pre><code class="language-shell">mkdocs new mytest
+cd mytest
+# 在mytest文件夹下有 mkdocs.yml 的配置文件
+</code></pre>
+<p><code>mkdocs.yml</code> 文件配置</p>
+<pre><code class="language-yaml">site_name: 蓝狐狸 | 笔记
+theme:
+    name: material  # 启用第三方主题
+    language: zh    # 设置网站语言为中文
+    palette:
+    # 亮色和暗色主题切换
+        - scheme: default  # 亮色主题
+          toggle:
+            icon: material/weather-sunny  # 按钮样式
+            name: Switch to dark mode
+          primary: blue         # 主题配色
+          accent: blue         # 滚动条、按钮、链接等配色
+
+        - scheme: slate  # 暗色主题
+          toggle:
+            icon: material/weather-night
+            name: Switch to light mode
+          primary: black
+          accent: deep purple
+
+    logo: assets/author.jpg            # 更改用户图标
+    favicon: assets/favicon-32x32.png  # 更改网站图标
+
+    features:
+        - navigation.top       # 返回顶部按钮
+        - content.code.copy    # 启用代码块复制按钮
+ 
+# 代码块颜色高亮
+markdown_extensions:
+    - pymdownx.highlight:
+        anchor_linenums: true
+        use_pygments: true
+    - pymdownx.superfences
+    - pymdownx.highlight
+    - pymdownx.inlinehilite
+    
+# 额外样式
+extra_css:
+ - stylesheets/extra.css    # 内容区域始终延伸到可用的屏幕空间
+</code></pre>
+<p>2、可以使用 docker 部署</p>
+<pre><code class="language-shell">docker run --rm -itd -p 8000:8000 -v /opt/mkdocs:/docs registry.cn-hangzhou.aliyuncs.com/lanhuli/mkdocs-material:9.6.15
+
+# 编译静态文件
+docker run --rm -it -v /opt/mkdocs:/docs registry.cn-hangzhou.aliyuncs.com/lanhuli/mkdocs-material:9.6.15 build
+</code></pre>
+<p>3、推送到远程服务器</p>
+<p>使用 rsync 将内容推送到服务器，然后使用 docker 版本的 mkdocs 进行 build，通过 Nginx 访问生成的静态网站。</p>
+<p>本地的文件目录结构如下，将 mkdocs 目录里的内容推送到服务器</p>
+<pre><code class="language-text">mkdocs/
+├── docs/
+│   ├── assets/
+│   │   └── author.jpg
+│   ├── stylesheets/
+│   │   └── extra.css
+│   ├── 我的笔记/
+│   │   ├── 网络基础/
+│   │   │   └── aaa.md
+│   │   └── 编程/
+│   │       └── bbb.md
+│   └── index.md
+└── mkdocs.yml
+</code></pre>
+<p>设置定时任务，每天自动运行rsync 命令</p>
+<pre><code class="language-shell"># 使用rsync同步到远程服务器上面，同时排除一些不必要的文件夹
+rsync -a --delete --exclude={'docs/我的笔记/.obsidian','docs/我的笔记/.trash','docs/我的笔记/.stignore','docs/我的笔记/.stfolder'} /srv/share/mkdocs/ root@8.140.21.107:/opt/mkdocs;
+
+# 通过ssh执行命令
+# 这是一个python脚本，为了解决 mkdocs在解析代码块时候，因为obsidian在代码块添加 fold 字段，从而导致页面格式混乱的问题
+ssh root@8.140.21.107 &quot;python3 /opt/mkdocs/remove_fold.py --docs-dir /opt/mkdocs/docs&quot;;
+
+# 在服务器上 build
+ssh root@8.140.21.107 &quot;docker run --rm -it -d -v /opt/mkdocs:/docs registry.cn-hangzhou.aliyuncs.com/lanhuli/mkdocs-material:9.6.15 build&quot;
+
+# crontab写入
+30 1 * * *  rsync -a --delete --exclude={'site','docs/我的笔记/.obsidian','docs/我的笔记/.trash','docs/我的笔记/.stignore','docs/我的笔记/.stfolder'} /srv/share/mkdocs/ root@8.140.21.107:/opt/mkdocs;ssh root@8.140.21.107 &quot;python3 /opt/mkdocs/remove_fold.py --docs-dir /opt/mkdocs/docs&quot;;ssh root@8.140.21.107 &quot;docker run --rm -it -d -v /opt/mkdocs:/docs registry.cn-hangzhou.aliyuncs.com/lanhuli/mkdocs-material:9.6.15 build&quot;
+</code></pre>
+<p>Nginx 配置</p>
+<pre><code class="language-Nginx"># mkdocs网页版
+server {
+       listen 8000 ssl;
+       server_name x.x.x.x;
+
+       root /opt/mkdocs/site;
+       index index.html;
+
+       ssl_certificate /opt/ssl_zhengshu/cert.pem;
+       ssl_certificate_key /opt/ssl_zhengshu/private.key;
+
+       auth_basic  &quot;请输入账号和密码&quot;;
+       auth_basic_user_file    /opt/nginx_passwd;
+
+       # 强制跳转https
+       error_page 497 https://$host:8000$request_uri;
+
+       location / {
+               try_files $uri $uri/ =404;
+       }
+}
+</code></pre>
+<p>设置定时任务，自动同步</p>
+<pre><code class="language-shell"># 将这条命令写入 crontab里面，每天执行即可
+rsync -a --delete --exclude={'site','docs/我的笔记/.obsidian','docs/我的笔记/.trash','docs/我的笔记/.stignore','docs/我的笔记/.stfolder'} /srv/share/mkdocs/ root@8.140.21.107:/opt/mkdocs;ssh root@8.140.21.107 &quot;python3 /opt/mkdocs/remove_fold.py --docs-dir /opt/mkdocs/docs&quot;;ssh root@8.140.21.107 &quot;docker run --rm -it -d -v /opt/mkdocs:/docs registry.cn-hangzhou.aliyuncs.com/lanhuli/mkdocs-material:9.6.15 build&quot;
+# 注意事项
+# 需要配置服务器免密登录
+# docker版本的mkdocs-material运行时需要加上 -d 参数，不然报错：the input device is not a TTY
+# remove_fold.py 脚本放在了docs同级目录下
+</code></pre>
+<p><code>remove_fold.py</code> 脚本内容</p>
+<pre><code class="language-python">import re
+import os
+import argparse
+
+def process_markdown_files(docs_dir):
+    &quot;&quot;&quot;
+    处理Markdown文件中的代码块折叠语法，只移除fold关键字。这个脚本会精确地只移除代码块开头的 fold 关键字，不会做任何其他修改
+    使用方法：python3 remove_fold.py --docs-dir your_docs_directory
+    如果不指定 --docs-dir 参数，默认会处理当前目录下的 docs 文件夹
+    &quot;&quot;&quot;
+    # 匹配形如 ```language fold 的代码块开始标记
+    # 这个正则表达式会匹配: 三个反引号 + 语言标识 + 空格 + &quot;fold&quot;关键字
+    pattern = r'^(`{3,})(\w+)\s+fold\s*$'
+    
+    # 统计处理情况
+    processed_files = 0
+    processed_blocks = 0
+    
+    # 遍历docs目录
+    for root, dirs, files in os.walk(docs_dir):
+        for file in files:
+            if file.endswith('.md'):
+                file_path = os.path.join(root, file)
+                
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                
+                # 使用正则表达式替换，只移除fold关键字
+                new_content, count = re.subn(
+                    pattern, 
+                    r'\1\2',  # 只保留反引号和语言标识
+                    content, 
+                    flags=re.MULTILINE
+                )
+                
+                if count &gt; 0:
+                    # 写回文件
+                    with open(file_path, 'w', encoding='utf-8') as f:
+                        f.write(new_content)
+                    
+                    processed_files += 1
+                    processed_blocks += count
+                    print(f&quot;处理文件: {file_path}, 移除了 {count} 个fold关键字&quot;)
+    
+    print(f&quot;\n处理完成! 共处理 {processed_files} 个文件, {processed_blocks} 个代码块&quot;)
+
+if __name__ == &quot;__main__&quot;:
+    parser = argparse.ArgumentParser(description='移除Markdown代码块中的fold关键字')
+    parser.add_argument('--docs-dir', default='docs', help='Markdown文件所在目录 (默认为当前目录下的docs文件夹)')
+    
+    args = parser.parse_args()
+    
+    # 检查目录是否存在
+    if not os.path.exists(args.docs_dir):
+        print(f&quot;错误: 目录 '{args.docs_dir}' 不存在!&quot;)
+        exit(1)
+    
+    process_markdown_files(args.docs_dir)
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#使用-hexo-搭建博客" class="toc-link">使用 Hexo 搭建博客</a></li><ul><li class="toc-item toc-level-3"><a href="#安装部署" class="toc-link">安装部署</a></li><li class="toc-item toc-level-3"><a href="#hexo-简单命令" class="toc-link">hexo 简单命令</a></li><li class="toc-item toc-level-3"><a href="#配置文件" class="toc-link">配置文件</a></li><ul><li class="toc-item toc-level-4"><a href="#hexo-配置" class="toc-link">hexo 配置</a></li><li class="toc-item toc-level-4"><a href="#butterfly-主题配置" class="toc-link">butterfly 主题配置</a></li></ul><li class="toc-item toc-level-3"><a href="#多端同步问题" class="toc-link">多端同步问题</a></li></ul><li class="toc-item toc-level-2"><a href="#迁移到-hugo" class="toc-link">迁移到 Hugo</a></li><ul><li class="toc-item toc-level-3"><a href="#从-hexo-转到-hugo" class="toc-link">从 hexo 转到 hugo</a></li><li class="toc-item toc-level-3"><a href="#hugo-使用-github-actions-自动部署" class="toc-link">Hugo 使用 GitHub Actions 自动部署</a></li></ul><li class="toc-item toc-level-2"><a href="#迁移到-mkdocs" class="toc-link">迁移到 mkdocs</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>

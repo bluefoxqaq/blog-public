@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        日常相关软件 - 我的静态博客
+    </title>
+    <!-- 引入hightlight.js和CSS样式 -->
+    <link rel="stylesheet" href="/static/css/atom-one-dark.css">
+    <script src="/static/js/highlight.js"></script>
+    <!-- 添加网站图标 icon -->
+    <link rel="icon" type="image/png" href="/static/favicon.png" sizes="192x192">
+    <!-- 导入文章页面样式 -->
+    <link rel="stylesheet" href="/static/css/post.css">
+    <!-- 导入返回顶部按钮样式 -->
+    <link rel="stylesheet" href="/static/css/back-to-top.css">
+    <!-- 导入其他样式 -->
+    <link rel="stylesheet" href="/static/css/other.css">
+    <!-- 导入全局样式 -->
+    <link rel="stylesheet" href="/static/css/global.css">
+    <!-- 导入搜索框前端js文件 -->
+    <script src="/static/js/search-client.js"></script>
+    <script src="/static/js/back-to-top.js"></script>
+
+    <style>
+        /* 📌 步骤 1: 定义本地可变字体 */
+        @font-face {
+            /* 设定一个清晰的本地字体名称 */
+            font-family: 'Noto Sans SC VF';
+            /* 定义此可变字体支持的字重范围（通常是 100 到 900） */
+            font-weight: 100 900;
+            font-style: normal;
+            /* 引用本地文件路径，确保路径正确 */
+            src: url('/static/fonts/NotoSansSC-VariableFont_wght.woff2') format('woff2-variations');
+        }
+
+        a {
+            /* color: var(--primary-color); */
+            text-decoration: none;
+            transition: color 0.2s ease-in-out;
+        }
+
+        /* 鼠标移到文章标题显示下划线，不好看，去掉 */
+        /* .page-container a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        } */
+
+
+        /* --- 页面主体布局 --- */
+        .page-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 18px auto;
+            /*改变与顶部导航栏的间距*/
+            padding: 0 20px;
+            gap: 40px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* 【美化 3】卡片阴影和交互优化 */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            background: var(--card-bg);
+            padding: 40px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 【TOC 容器占位符】 */
+        .sidebar {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        /* --- 目录样式：固定定位 + 内部滚动 --- */
+
+        /* 1. 目录卡片：固定定位到视口右侧 */
+        .toc-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+
+            /* 核心修复：固定定位到右侧视口 */
+            /* 避开 Header */
+            position: fixed;
+            top: 90px;
+            /* 计算容器居中后，TOC 应该在的位置 */
+            bottom: 10px;
+            /*TOC往右边移动一点，减了20px*/
+            right: calc((100vw - 1200px) / 2 - 120px);
+            width: var(--sidebar-width);
+            z-index: 90;
+            /* 限制最大高度，防止目录列表过长超出视口 */
+            /* 100vh - 顶部间距(100px) - 底部间距(20px) */
+            max-height: calc(100vh - 120px);
+
+
+            /* 允许卡片内内容滚动 */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 2. 目录列表：添加滚动条 */
+        #toc {
+            flex-grow: 1;
+            overflow-y: auto;
+            /* 核心：让目录列表内部出现滚动条 */
+            padding-right: 15px;
+            /* 防止滚动条覆盖文本 */
+        }
+
+        .toc-title {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #111827;
+            font-weight: 700;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .toc-list,
+        .toc-list ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            margin-bottom: 8px;
+        }
+
+        .toc-link {
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        .toc-level-2 {
+            padding-left: 10px;
+            font-weight: 500;
+        }
+
+        .toc-level-3 {
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .toc-level-4 {
+            /* 【缩进】比 toc-level-3 (25px) 增加 15px 左右 */
+            padding-left: 40px;
+            /* 【字号】比 toc-level-3 (0.9rem) 略小，或保持一致 */
+            font-size: 0.85rem;
+            /* 【字重】使用 normal (400) 或更轻 */
+            font-weight: normal;
+            /* 或 400 */
+        }
+
+        /* 确保激活状态样式应用到 #toc 内的所有 a 标签 */
+        .toc-container a.active {
+            /* 1. 文字颜色改为 白色 */
+            color: #ffffff !important;
+            font-weight: 700;
+            border-left-color: #00c4b6 !important;
+            background-color: #00c4b6;
+            /* 设置圆角样式 */
+            border-radius: 8px;
+        }
+
+        /* 并且原有的非激活状态样式也要作用于所有 a 标签 */
+        .toc-link,
+        #toc a {
+            /* 确保这里包含所有 a 标签 */
+            color: #4b5563;
+            text-decoration: none;
+            display: block;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-left: -12px;
+        }
+
+        /* 升级后的鼠标悬停样式，确保优先级足够高 */
+        .toc-link:hover,
+        #toc a:hover {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+
+        /* --- 文章内容样式 (保持不变) --- */
+        .post-title {
+            margin-top: 0;
+            font-size: 2.25rem;
+            color: #111827;
+            letter-spacing: -0.025em;
+            font-weight: 800;
+        }
+
+        /* 【美化 6】行内代码块样式 */
+        .article-content code:not(.hljs) {
+            background-color: var(--inline-code-bg);
+            color: var(--inline-code-color);
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 4px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* --- Mac 风格代码块样式 (保持不变) --- */
+        .mac-code-block {
+            background: var(--mac-bg-body);
+            border-radius: 10px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin: 2.5em 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mac-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--mac-bg-header);
+            /* 代码块顶部的深色标题栏，缩小高度，将上下 padding 从 12px 减少到 8px，左右保持 18px */
+            padding: 1px 12px;
+            /*最终改为1px 12px 比较好*/
+            border-bottom: 1px solid var(--mac-border);
+            font-family: sans-serif;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .mac-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mac-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .mac-dot.red {
+            background: #ff5f56;
+            border: 1px solid #e0443e;
+        }
+
+        .mac-dot.yellow {
+            background: #ffbd2e;
+            border: 1px solid #dea123;
+        }
+
+        .mac-dot.green {
+            background: #27c93f;
+            border: 1px solid #1aab29;
+        }
+
+        .lang-label {
+            color: var(--mac-text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mac-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mac-icon-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            padding: 5px;
+            background: transparent;
+            color: var(--mac-text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mac-icon-btn:hover {
+            background: var(--mac-btn-hover);
+            color: #fff;
+        }
+
+        .mac-icon-btn.copied {
+            color: #34d399;
+        }
+
+        .toggle-btn svg {
+            transition: transform 0.3s ease;
+        }
+
+        .mac-code-block.collapsed .toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .mac-code-body {
+            max-height: 2000px;
+            opacity: 1;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .mac-code-block.collapsed .mac-code-body {
+            max-height: 0;
+            opacity: 0;
+            padding: 0;
+        }
+
+        .article-content pre {
+            background: transparent !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            display: flex;
+        }
+
+        .article-content pre code.hljs {
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            background: transparent;
+            min-width: 0;
+        }
+
+        @media (max-width: 1240px) {
+
+            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
+            .toc-container {
+                right: 20px;
+                /* 距离视口右侧 20px 间距 */
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            /* 移动端恢复正常流 */
+            .page-container {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .toc-container {
+                position: static;
+                top: auto;
+                right: auto;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+            }
+
+            #toc {
+                overflow-y: visible;
+                padding-right: 0;
+            }
+
+            .main-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-content">
+            <h1 class="site-title"><a href="/index.html">
+                    我的静态博客
+                </a></h1>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="搜索文章...">
+                <div id="searchResults" class="search-results-dropdown"></div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="/index.html">首页</a>
+                <a href="/categories.html">分类</a>
+                <a href="/archives.html">归档</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-container">
+
+        <main class="main-content">
+            <h1 class="post-title">
+                日常相关软件
+            </h1>
+
+            <div class="article-meta">
+                <span>📅 发布于 2025年12月7日</span>
+                <span style="margin-left: 15px;">📂 分类: 软件使用</span>
+            </div>
+
+            <article class="article-content">
+                <h2 id="chrome-浏览器" tabindex="-1"><a class="header-anchor" href="#chrome-浏览器"><span>Chrome 浏览器</span></a></h2>
+<p>一、我的插件</p>
+<p>插件下载网站： <a href="https://chrome.zzzmh.cn">极简插件</a>  ， <a href="https://www.crx4chrome.com/">crx4chrome</a>  ， <a href="https://www.extfans.com/">扩展迷</a></p>
+<p>DeepL 翻译：翻译插件。</p>
+<p>floccus bookmarks sync：同步书签用的</p>
+<p>Findsomething：在网页的源代码或 js 中找到一些有趣的东西。</p>
+<p>KeePassXC-Browser：与 keepass 相结合，保存密码。</p>
+<p><em>Open Multiple URLs</em>：批量打开多个 URL 地址，可以从文件导入</p>
+<p><img src="/static/images/软件使用/images/image-20230413094530854.png" alt="" class="post-image"></p>
+<p>Proxy SwitchyOmega：浏览器代理</p>
+<p>二、同步书签问题</p>
+<p>书签保存位置：在 <code>C:\Users\用户名\AppData\Local\Google\Chrome\User Data\Default</code> 文件夹下的 <strong>Bookmarks</strong> 文件</p>
+<p>密码保存位置：在 <code>C:\Users\用户名\AppData\Local\Google\Chrome\User Data\Default</code> 文件夹下的 <strong>Login Data</strong> 文件</p>
+<p>使用 Floccus+坚果云同步（目前使用方案）</p>
+<p>坚果云：新建一个同步文件夹，接着坚果云“账户信息”-“安全选项”-“第三方应用管理”，创建一个 WebDAV 应用，获取密码。</p>
+<p>Floccus：浏览器安装 Floccus 扩展 <a href="https://floccus.org/download/">floccuf下载地址</a>，打开 Floocus 选择新建账户，书签路径写自己 <code>新建的文件夹/bookmarks.xbel</code> 接下来点击保存即可</p>
+<p><img src="/static/images/软件使用/images/image-20230411233233646.png" alt="" class="post-image"></p>
+<p>使用：现将本地书签推送到坚果云，然后在其他浏览器进行合并或拉取。<strong>建议导出一份配置。</strong></p>
+<p>三、一些使用问题</p>
+<p>1）关掉 chrome 浏览器书签栏右侧不知何时冒出来个&quot;所有书签&quot;的按钮：禁用这个选项 <code>chrome://flags/#power-bookmarks-side-panel</code></p>
+<p>参考： <a href="https://bbs.saraba1st.com/2b/thread-2153428-1-1.html">https://bbs.saraba1st.com/2b/thread-2153428-1-1.html</a></p>
+<p>2）Chrome 浏览器关闭侧边栏按钮：打开 <code>chrome://flags/#side-panel-pinning</code>，将“Side panel navigation and pinning updates”调整为“Enabled”</p>
+<h2 id="electerm" tabindex="-1"><a class="header-anchor" href="#electerm"><span>Electerm</span></a></h2>
+<p>下载地址： <a href="https://electerm.github.io/electerm/#heading2c">https://electerm.github.io/electerm/#heading2c</a></p>
+<p>使用设置同步功能</p>
+<p>打开 gitee，账户设置，私人令牌，点击生成令牌，复制令牌。打开 electerm，设置同步，如下填写：</p>
+<p><img src="/static/images/软件使用/images/image-20230402161719334.png" alt="" class="post-image"></p>
+<p>设置信息保存在 gitee 的代码片段当中，用加密密码加密保存： <a href="https://gitee.com/dashboard/codes">https://gitee.com/dashboard/codes</a></p>
+<h2 id="firefox-旧版" tabindex="-1"><a class="header-anchor" href="#firefox-旧版"><span>Firefox-旧版</span></a></h2>
+<p>安装 hackbar 插件，提示插件未通过验证不给安装</p>
+<p>解决：在火狐地址栏中输入 about: config 之后会提示提示“可能使质量保证失效”，直接点击“我保证会小心”；之后找到 xpinstall. signatures. required（字母排序，拉到最后找），右击选择“切换”，改成 false 即可；切换后，重启浏览器，再直接将 XPI 插件拖进窗口，会提示，别管直接安装，安装后会让重启浏览器。</p>
+<h2 id="密码管理" tabindex="-1"><a class="header-anchor" href="#密码管理"><span>密码管理</span></a></h2>
+<h3 id="keepassxc" tabindex="-1"><a class="header-anchor" href="#keepassxc"><span>KeepassXC</span></a></h3>
+<p>参考： <a href="https://www.bilibili.com/read/cv9764900">https://www.bilibili.com/read/cv9764900</a></p>
+<p>KeePassXC 下载： <a href="https://keepassxc.org/download/#windows">https://keepassxc.org/download/#windows</a></p>
+<p>keepassxc-browser 浏览器插件下载： <a href="https://github.com/keepassxreboot/keepassxc-browser">https://github.com/keepassxreboot/keepassxc-browser</a> ，这里下载的不能用，<em>从浏览器扩展里面下载，不要从这里下载</em></p>
+<p>使用问题：</p>
+<p>1）连接失败</p>
+<p>插件要从浏览器扩展商店下载，并且要在 keepass 进行设置，插件才能正常使用。Keepass 要在后台运行，并且数据库不能锁定。</p>
+<p>下图为 keepass 配置。版本不同，页面也略有不同</p>
+<p><img src="/static/images/软件使用/images/image-20230412170546758.png" alt="" class="post-image"></p>
+<p><img src="/static/images/软件使用/images/image-20230412170647606.png" alt="" class="post-image"></p>
+<p>2）不自动填写：退出 Keepass，重新打开。</p>
+<p>3）密码无法保存，插件报错：Error：无法保存或更新凭证</p>
+<p>4）<em><strong>秘钥交换失败问题</strong></em></p>
+<p>edge 浏览器，笔记本的没问题，主机连接失败，秘钥交换失败。可能是秘钥配置文件问题，就用老版本的 KeePassXC。需要替换掉不能用的 json 文件。用 google 的可以</p>
+<p><img src="/static/images/软件使用/images/image-20230519184133208.png" alt="" class="post-image"></p>
+<p>参考： <a href="https://github.com/keepassxreboot/keepassxc-browser/wiki/Troubleshooting-guide">https://github.com/keepassxreboot/keepassxc-browser/wiki/Troubleshooting-guide</a></p>
+<p>插件设置那里，保存凭据，选择始终询问保存新凭据的位置，不要用它默认的群组</p>
+<h3 id="keepass-2-android" tabindex="-1"><a class="header-anchor" href="#keepass-2-android"><span>KeePass 2 Android</span></a></h3>
+<p>项目地址： <a href="https://github.com/PhilippC/keepass2android">https://github.com/PhilippC/keepass2android</a></p>
+<h2 id="obsidian（1116）" tabindex="-1"><a class="header-anchor" href="#obsidian（1116）"><span>Obsidian（1.1.16）</span></a></h2>
+<p>下载地址： <a href="https://thoughts.teambition.com/share/62a131711a6baa00416a79d3">https://thoughts.teambition.com/share/62a131711a6baa00416a79d3</a></p>
+<h3 id="安装插件（魔法上网安装）" tabindex="-1"><a class="header-anchor" href="#安装插件（魔法上网安装）"><span>安装插件（魔法上网安装）</span></a></h3>
+<p><em>Custom Attachment Location</em> ：设置保存图片的路径，可以和 typora 的设置一样。</p>
+<p>参考： <a href="https://www.cnblogs.com/yangstar/articles/17060727.html">https://www.cnblogs.com/yangstar/articles/17060727.html</a></p>
+<p><img src="/static/images/软件使用/images/image-20230328164422130.png" alt="" class="post-image"></p>
+<p>链接设置一定要修改，不然图片插入后无法在 typora 查看</p>
+<p><img src="/static/images/软件使用/images/image-20230328164703256.png" alt="" class="post-image"></p>
+<p><em>Image Toolkit</em> ：图片放大查看插件</p>
+<p><em>Clear unused images</em> ：清除不使用的图片</p>
+<p><img src="/static/images/软件使用/images/image-20230328222845068.png" alt="" class="post-image">
+参考： <a href="https://blog.csdn.net/SHIE_Ww/article/details/125493349">https://blog.csdn.net/SHIE_Ww/article/details/125493349</a></p>
+<p><em>advanced tables</em> ：表格插件，利用 Tab 键方便的插入表格</p>
+<p>参考： <a href="https://www.readinghere.com/blog/obsidian-advanced-tables-plugin/">https://www.readinghere.com/blog/obsidian-advanced-tables-plugin/</a></p>
+<p><em>Easy Typing</em></p>
+<p>Obsidian 的书写体验增强插件，功能包含编辑时自动格式化文本和符号编辑增强。自动格式化文本对文档的格式进行规范化，并且美化文档的观感。编辑增强优化用户的编辑体验。<em>挺好用的</em></p>
+<p>装这个插件主要是为了解决换行的问题。markdown 语法会自动忽略一个换行符，两个连续的换行符才能实现预览界面的换行。typora 的实时预览功能是按下一次回车，就可以在源代码里面实现两个回车的效果。但是 obsidian 的实时预览却只是一个换行符，在严格模式下甚至不能换行，必须连续输入两个换行符，很不方便，但是关掉严格模式，段落之间没有空行看起来特别紧凑不美观。</p>
+<p><img src="/static/images/软件使用/images/image-20230330222014013.png" alt="" class="post-image"></p>
+<p>参考： <a href="https://coffeetea.top/zh/community-plugins/Easy-Typing.html">https://coffeetea.top/zh/community-plugins/Easy-Typing.html</a></p>
+<p><em>Quiet Outline</em>：大纲插件，让大纲保持展开或折叠状态。<strong>注意：这个和 Obsidian 自带的大纲不是一个东西</strong></p>
+<p><em>Local Images Plus</em> ：下载网络图片到本地，Ctrl+P，输入 local，找到这个插件的命令。配置修改如下图</p>
+<p><img src="/static/images/软件使用/images/image-20230404174211515.png" alt="" class="post-image"></p>
+<h3 id="问题" tabindex="-1"><a class="header-anchor" href="#问题"><span>问题</span></a></h3>
+<p>1、实时预览渲染失败问题</p>
+<p>1）图片链接问题导致图片渲染失败
+<img src="/static/images/软件使用/images/image-20230330202219961.png" alt="" class="post-image"></p>
+<p>2）尖括号导致一下所有格式统统渲染失败</p>
+<p><img src="/static/images/软件使用/images/image-20230330202915013.png" alt="" class="post-image"></p>
+<p>3）暂时不是大问题，不用记录</p>
+<p>2、阅读模式表格无法渲染</p>
+<p><strong>表格前面需要空一行</strong>，typora 默认换行是段落，所以用 typora 编辑的话就不会出现这个问题。</p>
+<p>3、文字加粗问题</p>
+<p><img src="/static/images/软件使用/images/image-20230330204547121.png" alt="" class="post-image"></p>
+<p>（编者注：在此范例中“故：恒无，欲也以观其眇。”并没有加粗，出现 md 语法失效，群友 D 下列回答了为什么失效的原因）</p>
+<p><strong>闭合</strong> 部分可以形成加粗这是共识。但加上前后内容的话会有细节上的判断。
+开始的 ** 在规范里定义为“左边界序列”，结束的 ** 定义为“右边界序列”。在这个例子中我们简单理解为开始标记符/结束标记符就行，因为不存在嵌套 ** __ 嵌套情况。
+开始标记符的前后必须满足：</p>
+<ol>
+<li>不能后跟空白</li>
+<li>标点符号</li>
+<li>不能后跟标点符号</li>
+<li>如果后跟标点符号，则前面必须有空白
+结束标记符的规则和开始标记符相反：</li>
+<li>前面不能是空白</li>
+<li>标点符号</li>
+<li>前面不能是标点符号</li>
+<li>如果前面是标点符号，则后面必须有空白
+结合给的例子看：**故：恒无，欲也以观其眇。**恒有，欲也以观其所徼<br>
+之所以不能加粗，是因为结束标记符 ** 前面跟了标点符号，但后面又不是空白。</li>
+</ol>
+<h3 id="使用技巧" tabindex="-1"><a class="header-anchor" href="#使用技巧"><span>使用技巧</span></a></h3>
+<p>双链： <a href="https://zhuanlan.zhihu.com/p/499417467">https://zhuanlan.zhihu.com/p/499417467</a></p>
+<pre><code class="language-text">链接到某一篇笔记：[[ ]]
+
+链接到某一篇笔记中的某个标题：[[ # ]]
+
+链接到某一篇笔记中的某个段落（块）：[[ # ^ ]]
+</code></pre>
+<h2 id="mvp-播放器" tabindex="-1"><a class="header-anchor" href="#mvp-播放器"><span>MVP 播放器</span></a></h2>
+<p>解压后，进入 installer 文件夹，以管理员的身份运行 <code>mpv-install. bat</code> 文件，关联相关格式</p>
+<p>目录结构：<code>portable_config</code> 需要自己创建</p>
+<pre><code class="language-text">播放器设置：mpv\portable_config\mpv. conf
+快捷键设置：mpv\portable_config\input. conf
+脚本：mpv\portable_config\scripts\
+脚本设置：mpv\portable_config\script-opts\
+着色器：mpv\portable_config\shaders\
+字体：mpv\portable_config\fonts\
+</code></pre>
+<p>配置文件</p>
+<p><a href="https://www.bilibili.com/read/cv15973662">https://www.bilibili.com/read/cv15973662</a></p>
+<p><a href="https://www.bilibili.com/read/cv13479755">https://www.bilibili.com/read/cv13479755</a></p>
+<p><code>mpv. conf</code> 配置：</p>
+<pre><code class="language-ini">no-input-builtin-bindings      # 禁用内置快捷键方案，builtin 与 default 相比不影响脚本的预设快捷键
+# no-input-default-bindings    # 禁用全部的快捷键
+
+</code></pre>
+<p>快捷键</p>
+<pre><code class="language-text">m    静音
+</code></pre>
+<p>参考：<a href="https://mpv.io/manual/master/#synopsis">参考官网设置</a></p>
+<h3 id="实用脚本" tabindex="-1"><a class="header-anchor" href="#实用脚本"><span>实用脚本</span></a></h3>
+<p>参考： <a href="https://www.bilibili.com/read/cv15690307">https://www.bilibili.com/read/cv15690307</a></p>
+<p>1）autoload(不使用了)： <a href="https://github.com/mpv-player/mpv/blob/master/TOOLS/lua/autoload.lua">https://github.com/mpv-player/mpv/blob/master/TOOLS/lua/autoload.lua</a></p>
+<p>自动载入当前播放媒体文件所在目录下的所有同类型媒体文件，依名称排序。在 <code>script-opts</code> 目录创建 <code>autoload. conf</code> 文件进行脚本设置。</p>
+<p><strong>注意：该脚本与 playlistmanager 脚本的播放列表重复，所有不再使用</strong></p>
+<pre><code class="language-Nginx">disabled=yes 		#是否禁用autoload脚本 yes：禁用脚本
+images=no 			#图片
+videos=yes 			#视频
+audio=yes 			#音频
+ignore_hidden=yes 	#忽略隐藏文件
+</code></pre>
+<p>2）playlistmanager： <a href="https://github.com/jonniek/mpv-playlistmanager">https://github.com/jonniek/mpv-playlistmanager</a></p>
+<p>用于创建和管理播放列表。</p>
+<p><code>注意</code>：playlistmanager 脚本和 autoload 脚本在播放列表排序上有冲突，具体为列表排序与文件管理器不一致。autoload 脚本的排序规则优先级大于 playlistmanager 脚本，导致 playlistmanager 脚本的排序规则无法生效。但是 playlistmanager 脚本的排序规则更符合文件管理器的排序，所以禁用了 autoload 脚本，使用 playlistmanager 脚本替代 autoload 脚本的功能</p>
+<p>在 <code>playlistmanager.conf</code> 文件中改动的配置</p>
+<ul>
+<li><em>自动载入当前播放媒体文件所在目录下的文件，并进行排序</em>（替代 autoload 脚本的功能）</li>
+</ul>
+<pre><code class="language-Nginx"># 从目录中搜索的文件类型：将图片格式删除，例如jpg，这样播放列表当中就不会出现jpg格式的图片了
+#loadfiles_filetypes=[&quot;jpg&quot;,&quot;jpeg&quot;,&quot;png&quot;,&quot;tif&quot;,&quot;tiff&quot;,&quot;gif&quot;,&quot;webp&quot;,&quot;svg&quot;,&quot;bmp&quot;,&quot;mp3&quot;,&quot;wav&quot;,&quot;ogm&quot;,&quot;flac&quot;,&quot;m4a&quot;,&quot;wma&quot;,&quot;ogg&quot;,&quot;opus&quot;,&quot;mkv&quot;,&quot;avi&quot;,&quot;mp4&quot;,&quot;ogv&quot;,&quot;webm&quot;,&quot;rmvb&quot;,&quot;flv&quot;,&quot;wmv&quot;,&quot;mpeg&quot;,&quot;mpg&quot;,&quot;m4v&quot;,&quot;3gp&quot;]
+loadfiles_filetypes=[&quot;3gp&quot;,&quot;asf&quot;,&quot;avi&quot;,&quot;divx&quot;,&quot;f4v&quot;,&quot;flv&quot;,&quot;h264&quot;,&quot;m2ts&quot;,&quot;m4v&quot;,&quot;mkv&quot;,&quot;mov&quot;,&quot;mp4&quot;,&quot;mpeg&quot;,&quot;mpg&quot;,&quot;mts&quot;,&quot;mxf&quot;,&quot;ogv&quot;,&quot;rm&quot;,&quot;rmvb&quot;,&quot;swf&quot;,&quot;ts&quot;,&quot;vob&quot;,&quot;webm&quot;,&quot;wmv&quot;,&quot;xvid&quot;]
+
+# 在启动时加载文件
+loadfiles_on_start=yes  # 改为 yes。排序配置在后面，用默认的就好
+
+# 在初始加载后将任何文件添加到播放列表时对播放列表进行排序
+sortplaylist_on_file_add=yes
+</code></pre>
+<ul>
+<li><em>播放列表无操作后，5 秒自动隐藏</em></li>
+</ul>
+<pre><code class="language-Nginx">#osd timeout on inactivity in seconds, use 0 for no timeout
+playlist_display_timeout=5
+</code></pre>
+<ul>
+<li><em>修改播放列表显示字体的大小</em></li>
+</ul>
+<pre><code class="language-Nginx"># 播放列表样式修改：修改字体大小为17（fs17）。这是配置文件中的样例，直接使用了。具体配置含义没仔细研究
+style_ass_tags={\q2\an7\fnUbuntu\fs17\b0\bord1}
+</code></pre>
+<ul>
+<li><em>播放列表样式修改</em></li>
+</ul>
+<pre><code class="language-Nginx"># 播放列表样式修改：增加了颜色高亮显示，更容易观看
+#  use ass tags you need to reset them for every line (see https://github.com/jonniek/mpv-playlistmanager/issues/20)
+normal_file={\c&amp;HFFFFFF&amp;}○ %name
+hovered_file={\c&amp;H33FFFF&amp;}● %name
+selected_file={\c&amp;HFF00FF&amp;}➔ %name
+playing_file={\c&amp;HAAAAAA&amp;}▷ %name
+playing_hovered_file={\c&amp;H00FF00&amp;}▶ %name
+playing_selected_file={\c&amp;HFFFF00&amp;}➤ %name
+</code></pre>
+<p>3）recent： <a href="https://github.com/hacel/recent">https://github.com/hacel/recent</a></p>
+<p>显示最近播放的文件，并可直接在脚本中打开。显示文件的快捷键是 <code>~</code></p>
+<h2 id="potplayer" tabindex="-1"><a class="header-anchor" href="#potplayer"><span>Potplayer</span></a></h2>
+<p>1、导出 PotPlayer 配置方法</p>
+<p>右击画面点“选项”(按快捷键 F 5)。左下角“导出当前配置”</p>
+<p><img src="/static/images/软件使用/images/image-20230328224418042.png" alt="" class="post-image"></p>
+<p>PotPlayer 配置文件的导出导入有 reg 和 ini 两种，默认的保存类型为. reg（注册表文件，优点：导入文件直接双击运行注册表就行，方便；缺点：32 位和 64 位的配置参数不能通用），我们一般选择. ini 配置文件-保存，（最好将该文件上传到网盘）。</p>
+<p>2、导入 PotPlayer 配置方法</p>
+<p>.reg 文件方法：双击运行即可</p>
+<p>.ini 文件方法：</p>
+<p>如果你的 PotPlayer 安装在 C 盘等需要管理员权限的文件夹下, ini 设置文件就在 C 盘的 AppData 个人设置文件夹下</p>
+<p>如果 PotPlayer 没在需要管理员权限的文件夹下, 则 ini 设置文件就可以在 potplayer 安装目录下，如：D:\Program Files (x 86)\DAUM\PotPlayer</p>
+<p>PS: 需改成和主程序同样的名字，如 PotPlayerMini 64. ini</p>
+<p><img src="/static/images/软件使用/images/image-20230328224512496.png" alt="" class="post-image"></p>
+<p>3、关闭自动更新</p>
+<p><img src="/static/images/软件使用/images/image-20230328224538046.png" alt="" class="post-image"></p>
+<h2 id="typora_01118" tabindex="-1"><a class="header-anchor" href="#typora_01118"><span>Typora_0.11.18</span></a></h2>
+<p>破解版解决弹窗问题：</p>
+<p>按 Windows+R 打开运行窗口，输入 regedit，点确定，打开注册表，依次展开计算机\HKEY_CURRENT_USER\Software\Typora，然后在 Typora 上右键，点权限，选中 Administrtors，把权限全部设置为拒绝。点击确定即可。</p>
+<p><img src="/static/images/软件使用/images/image-20230328223650566.png" alt="" class="post-image"></p>
+<h2 id="搜狗输入法" tabindex="-1"><a class="header-anchor" href="#搜狗输入法"><span>搜狗输入法</span></a></h2>
+<p>设置自定义短语</p>
+<p>用中文输入法打出 <em><strong>image</strong></em>，出现自定义好的时间格式，方便改名。设置-高级-自定义短语设置-添加新短语。时间格式如下： <code>#号是必须要有的</code></p>
+<p><code># $year-$ month_mm- $day_dd-$ fullhour- $minute-$ second</code>：2023-04-02-18-09-43</p>
+<p><img src="/static/images/软件使用/images/image-2023-04-02-18-07-30.png" alt="" class="post-image"></p>
+<h2 id="去除坚果云右键新建选项" tabindex="-1"><a class="header-anchor" href="#去除坚果云右键新建选项"><span>去除坚果云右键新建选项</span></a></h2>
+<p><img src="/static/images/软件使用/images/image-20230519213756328.png" alt="" class="post-image"></p>
+<p>参考： <a href="https://zhidao.baidu.com/question/553876290.html">https://zhidao.baidu.com/question/553876290.html</a></p>
+<h2 id="重装系统驱动下载" tabindex="-1"><a class="header-anchor" href="#重装系统驱动下载"><span>重装系统驱动下载</span></a></h2>
+<p>华硕驱动下载： <a href="https://www.asus.com.cn/support/Download-Center/">https://www.asus.com.cn/support/Download-Center/</a></p>
+<p><img src="/static/images/软件使用/images/image-20230519214815580.png" alt="" class="post-image"></p>
+<p>省事点：下载网络驱动和公用程序 – Armoury Crate，前一个用来上网下载，后一个是一个管理软件，可以一键下载剩余驱动（用法如下）。</p>
+<p><img src="/static/images/软件使用/images/image-20230519215221576.png" alt="" class="post-image"></p>
+<p>AMD 驱动下载： <a href="https://www.amd.com/zh-hans/support">https://www.amd.com/zh-hans/support</a></p>
+<h2 id="耳机插入识别为扬声器导致声音很大" tabindex="-1"><a class="header-anchor" href="#耳机插入识别为扬声器导致声音很大"><span>耳机插入识别为扬声器导致声音很大</span></a></h2>
+<p>音箱连接主机后面的插口，耳机接在了前面板。耳机插上后，只有扬声器设备，没有显示耳机，音量用的也是扬声器的音量设置，导致耳机声音很大。</p>
+<p>首先在 Win10 开始菜单那里找到 Realtek 这个软件，点击设备高级，选择播放设备的第二个选项，这样耳机就有了自己的音频设置（但是系统依然认为他是扬声器）。</p>
+<p><img src="/static/images/软件使用/images/image-20240710101622212.png" alt="" class="post-image"></p>
+<p>下载一个软件：<a href="https://sourceforge.net/projects/equalizerapo/">Equalizer APO</a>，双击安装下一步。选择耳机的设备音频，我这里不进行上一步设置是没有耳机自己的音频选项的。</p>
+<p><img src="/static/images/软件使用/images/image-20240710102009181.png" alt="" class="post-image"></p>
+<p>然后找到软件安装目录，双击打开，设置 20 就行</p>
+<p><img src="/static/images/软件使用/images/image-20240710102210657.png" alt="" class="post-image"></p>
+<p>缺点：耳机声音没那么大了，但是耳机插上后需要手动选择播放设备了。</p>
+<p>用法参考：<a href="https://www.bilibili.com/video/BV1fN4y1L7Mr">分享一个解决“系统音量已经调至最小，耳机声音依旧大”的软件</a></p>
+<h2 id="openmediavault-系统安装和使用" tabindex="-1"><a class="header-anchor" href="#openmediavault-系统安装和使用"><span>OpenMediaVault 系统安装和使用</span></a></h2>
+<p>omv 安装教程，百度</p>
+<p>注意：使用虚拟机安装时在最后一步出错。可能是硬件问题，修改一些兼容设置，不要使用自定义的设置虚拟机配置。</p>
+<p>设置基本的配置</p>
+<p>安装 <code>omv-extras</code> 扩展实现 docker 虚拟化</p>
+<p>1）官方安装：</p>
+<pre><code class="language-shell">wget -O - https://github.com/OpenMediaVault-Plugin-Developers/packages/raw/master/install | bash
+</code></pre>
+<p>2）国内源安装：先替换国内源，参考 <a href="https://mirrors.tuna.tsinghua.edu.cn/help/openmediavault/">OpenMediaVault 镜像使用帮助</a></p>
+<pre><code>omv-env set OMV_APT_REPOSITORY_URL &quot; https://mirrors.tuna.tsinghua.edu.cn/OpenMediaVault/public&quot;
+omv-env set OMV_APT_ALT_REPOSITORY_URL &quot; https://mirrors.tuna.tsinghua.edu.cn/OpenMediaVault/packages&quot;
+omv-env set OMV_APT_KERNEL_BACKPORTS_REPOSITORY_URL &quot; https://mirrors.tuna.tsinghua.edu.cn/debian&quot;
+omv-env set OMV_APT_SECURITY_REPOSITORY_URL &quot; https://mirrors.tuna.tsinghua.edu.cn/debian-security&quot;
+# 如果你有安装 omv-extras 则需要运行如下命令更改源
+omv-env set OMV_EXTRAS_APT_REPOSITORY_URL &quot; https://mirrors.tuna.tsinghua.edu.cn/OpenMediaVault/openmediavault-plugin-developers&quot;
+omv-env set OMV_DOCKER_APT_REPOSITORY_URL &quot; https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/debian&quot;
+omv-env set OMV_PROXMOX_APT_REPOSITORY_URL &quot; https://mirrors.tuna.tsinghua.edu.cn/proxmox/debian&quot;
+# 使得环境变量更改生效
+omv-salt stage run all
+</code></pre>
+<p>运行如下命令下载 <code>omv-extras</code>。注意：deb 的包名可能会修改，建议访问网站看看正确的包名是啥，进行替换</p>
+<pre><code>sudo wget https://mirrors.tuna.tsinghua.edu.cn/OpenMediaVault/openmediavault-plugin-developers/pool/main/o/openmediavault-omvextrasorg/openmediavault-omvextrasorg_6.1.1_all.deb
+sudo dpkg -i openmediavault-omvextrasorg_6.1.1_all. deb
+</code></pre>
+<p>安装好后如下</p>
+<p><img src="/static/images/软件使用/images/image-20231114121938881.png" alt="" class="post-image"></p>
+<p>安装 <code>openmediavault-compose</code></p>
+<p>这个是什么可以百度一下，参考： <a href="https://zhuanlan.zhihu.com/p/655413536">https://zhuanlan.zhihu.com/p/655413536</a></p>
+<p><img src="/static/images/软件使用/images/image-20231114123142292.png" alt="" class="post-image"></p>
+<h3 id="安装-qbittorrent（docker-版）" tabindex="-1"><a class="header-anchor" href="#安装-qbittorrent（docker-版）"><span>安装 qbittorrent（docker 版）</span></a></h3>
+<p>使用默认的 qbittorrent 模版，创建好后<strong>名称</strong>字段不可修改。</p>
+<p><img src="/static/images/软件使用/images/image-20231117094557744.png" alt="" class="post-image"></p>
+<p>修改配置文件，主要是修改下载地址</p>
+<pre><code class="language-yaml">---
+# https://hub.docker.com/r/linuxserver/qbittorrent
+version: &quot;2.1&quot;
+services:
+  qbittorrent:
+    image: lscr. io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - WEBUI_PORT=8080
+    volumes:
+      - /srv/dev-disk-by-uuid-072 ff 4 ac-121 c-40 aa-a 563-371 b 6 e 7 cc 18 e/测试/qb/config:/config
+      - /srv/dev-disk-by-uuid-072 ff 4 ac-121 c-40 aa-a 563-371 b 6 e 7 cc 18 e/测试/qb/downloads:/downloads
+    ports:
+      - 8080:8080
+      - 6881:6881
+      - 6881:6881/udp
+    restart: unless-stopped
+
+</code></pre>
+<p>拉取，速度可能慢，视网络情况决定。</p>
+<p>服务启动后，访问 8080 端口登录。默认账号/密码是：<code>admin/adminadmin</code>。记得修改。</p>
+<h3 id="自定义域名访问内网的-web-服务" tabindex="-1"><a class="header-anchor" href="#自定义域名访问内网的-web-服务"><span>自定义域名访问内网的 web 服务</span></a></h3>
+<p>参考官网： <a href="https://gofrp.org/zh-cn/docs/examples/vhost-http/">https://gofrp.org/zh-cn/docs/examples/vhost-http/</a></p>
+<p>准备工作：准备一台服务器（有公网 ip），记得开放端口。</p>
+<p>服务端配置：记得开放端口</p>
+<pre><code class="language-toml">bindPort = 10000
+vhostHTTPPort = 8090
+</code></pre>
+<p>客户端配置：记得将域名解析到你的服务器 ip 上。</p>
+<pre><code class="language-toml">serverAddr = &quot;x.x.x.x&quot;
+serverPort = 10000
+
+[[proxies]]
+name = &quot;web 1&quot;
+type = &quot;http&quot;
+localPort = 80
+customDomains = [&quot; www.yourdomain1.com&quot; ]
+
+[[proxies]]
+name = &quot;web 2&quot;
+type = &quot;http&quot;
+localPort = 8080
+customDomains = [&quot; www.yourdomain2.com&quot; ]
+</code></pre>
+<p>访问 <code>web 1</code>：浏览器输入 <code> www.yourdomain1.com:8090</code></p>
+<p>访问 <code>web 2</code>：浏览器输入 <code> www.yourdomain2.com:8090</code></p>
+<p>如果没有买域名，也可以通过修改电脑的 host 文件达到一样的效果。这个方法参考于： <a href="https://www.cnblogs.com/TianyuSu/p/11961994.html">https://www.cnblogs.com/TianyuSu/p/11961994.html</a></p>
+<h3 id="不使用域名访问内网-web-服务" tabindex="-1"><a class="header-anchor" href="#不使用域名访问内网-web-服务"><span>不使用域名访问内网 web 服务</span></a></h3>
+<p>使用域名访问会被腾讯云禁止，挺难受的。不改可以用另一种方式进行访问。</p>
+<p>服务端配置</p>
+<pre><code class="language-toml">bindPort = 10000
+token = 1234
+</code></pre>
+<p>客户端配置</p>
+<pre><code class="language-toml">serverAddr = &quot;x.x.x.x&quot;
+serverPort = 10000
+token = 1234
+
+[[proxies]]
+name = &quot;web 1&quot;
+type = &quot;tcp&quot;
+localIP = &quot;127.0.0.1&quot;
+localPort = 80
+remotePort = 8888
+# docker 版的 qbittorrent 服务
+[[proxies]]
+name = &quot;qbit&quot;
+type = &quot;tcp&quot;
+localIP = &quot;127.0.0.1&quot;
+localPort = 8080
+remotePort = 8080
+</code></pre>
+<p>使用 tcp 协议同样可以达到访问 web 服务的目的。</p>
+<p>注意：内网 web 服务的端口和代理服务器的端口可以不一致，即 localPort 和 remotePort 可以不一样。但是 docker 版的 qbittorrent 服务则必须二者相同才能访问，否则会无法访问。这个问题参考于：<a href="https://www.right.com.cn/forum/thread-1342512-1-1.html">frp无法远程访问qbittorrent的web界面</a>。解决方法：进入选项-web 用户界面-验证里把&quot;启用主机标头验证&quot;的勾去掉就可以登陆了（未尝试）。<code>更新：使用 Nginx 经过代理后就可以不一样了。原因未知</code></p>
+<h3 id="安全访问设置" tabindex="-1"><a class="header-anchor" href="#安全访问设置"><span>安全访问设置</span></a></h3>
+<h4 id="我的最终方案" tabindex="-1"><a class="header-anchor" href="#我的最终方案"><span>我的最终方案</span></a></h4>
+<p>frp 提供了认证服务，用户在访问时需要先进行密码认证，然后才能访问，但是这个只有 http 协议支持。我使用的腾讯云服务器无法使用域名进行访问，走的是 frp 的 tcp 协议来进行内网服务的穿透访问。如果不进行认证，那么任何人都可以通过 <code>ip: 端口</code> 的形式来访问我的内网服务，很不安全（例如密码爆破）。</p>
+<p>经过一系列折腾，最终我的方案是通过内网 Nginx 进行代理，使用 Nginx 的 <code>auth_basic 认证</code> 进行安全登录认证，提高安全性。OMV 本身就是 Nginx 网站，可以直接通过系统自带的 Nginx 进行代理。参考： <a href="https://blog.csdn.net/u013372487/article/details/114649878">auth_basic登录认证</a>  <a href="https://cloud.tencent.com/developer/article/2294911">Nginx代理</a></p>
+<p>配置 Nginx 进行身份认证</p>
+<p>1）使用本机认证：auth_basic。还有另一种方式，这个比较简单，就用这个就行。</p>
+<p>需要先安装 htpasswd 工具：<code>yum install httpd-tools</code> 或者 <code>apt install apache2-utils</code></p>
+<p>生成密码文件：<code>htpasswd -c ./mypasswd 用户名</code>，然后输入密码。这个存放的文件路径可以随意指定（<em><strong>这个文件的存放路径必须要让 Nginx 有权限访问到</strong></em>。可以放到 <code>/usr/local/share/mypasswd</code>）。</p>
+<p>2）修改 Nginx 的配置文件</p>
+<p>注意：<strong>不要修改 Nginx 自带的默认配置文件，一定要新建一个配置文件。</strong></p>
+<p>新建配置文件：<code>touch /etc/nginx/conf. d/my-nginx. conf</code></p>
+<p>写入内容</p>
+<pre><code class="language-Nginx">
+# OMV 代理转发并配置登录认证
+server {
+    listen 26660; # 监听端口
+    server_name 127.0.0.1;
+    # root /var/ www/openmediavault ;
+    index index. html;
+    
+    # auth_basic 认证配置，就这两行
+    auth_basic &quot;User Authentication&quot;;
+    auth_basic_user_file /usr/local/share/mypasswd; # 注意，这个文件的存放路径必须要让 Nginx 有权限访问到，不然报错
+
+    # Nginx 代理转发，访问 26660 端口就转发到 80 端口，80 是 OMV 的 web 服务。
+    location /  {
+        proxy_pass http://127.0.0.1:80 ;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+
+# jellyfin 代理转发并配置登录认证
+server {
+    listen 26662;
+    server_name 127.0.0.1;
+    # root /var/ www/openmediavault ;
+    index index. html;
+
+    auth_basic &quot;User Authentication&quot;;
+    auth_basic_user_file /usr/local/share/mypasswd;
+
+    location /  {
+        proxy_pass http://127.0.0.1:8096 ; # 8096 是 jellyfin 默认的 web 服务端口
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+
+</code></pre>
+<p>上述配置保存，重新载入配置：<code>systemctl reload nginx. service</code></p>
+<p>先进行测试，看看配置是否成功，访问 26660 或 26662 端口，看看是否弹窗登录认证窗口，输入用户名和密码，才可以访问 web 服务。报错：密码文件的存放路径必须要让 Nginx 有权限访问到，不然报错</p>
+<p>3）修改 frp 配置文件</p>
+<p>修改 <code>frpc. toml</code> 文件</p>
+<pre><code class="language-toml"># docker 版的 jellyfin 服务
+[[proxies]]
+name = &quot;jellyfin&quot;
+type = &quot;tcp&quot;
+localIP = &quot;127.0.0.1&quot;
+# 这里的端口不再是 8096 了，而是 Nginx 监听的端口
+localPort = 26662
+# 这个是 frp 服务端的端口，也是我们外网访问时用到的，不要搞混了。
+remotePort = 16662
+</code></pre>
+<p>修改好后，重新启动 frpc。</p>
+<p>假设外网 frps 服务端的 ip 为 <code>1.1.1.1</code>，内网服务器的地址为 <code>2.2.2.2</code>。然后在外面进行访问 jellyfin 服务。</p>
+<p>访问 <code>1.1.1. 1:16662</code>，先弹出认证登录弹窗，输入用户名和密码，正确后就可以访问到 jellyfin 服务了。它的流量经过是这样的：<code>1.1.1. 1:16662</code> 通过 frp 转到了 <code>2.2.2. 2:26662</code>，然后在通过 Nginx 代理转发到 <code>2.2.2. 2:8096</code> 上，也就是真正的 jellyfin 服务端口上。</p>
+<h4 id="折腾之路" tabindex="-1"><a class="header-anchor" href="#折腾之路"><span>折腾之路</span></a></h4>
+<p>1）设置 token。保证客户端和服务端的连接是合法的。在配置文件里添加 <code>auth. token = &quot;12345678&quot;</code>。客户端和服务端都要添加并且保持一致。</p>
+<p>2）设置 basicauth 鉴权。参考官网： <a href="https://gofrp.org/zh-cn/docs/features/http-https/auth/">https://gofrp.org/zh-cn/docs/features/http-https/auth/</a></p>
+<p>3）使用 stcp 协议。参考官网： <a href="https://gofrp.org/zh-cn/docs/examples/stcp/">https://gofrp.org/zh-cn/docs/examples/stcp/</a></p>
+<p>但是这样一来每个访问设备都需要先配置 frpc，很麻烦。</p>
+<p>4）使用 Nginx 进行身份认证</p>
+<p>使用本机认证：auth_basic</p>
+<p>需要先安装 htpasswd 工具：<code>yum install httpd-tools</code> 或者 <code>apt install apache 2-utils</code></p>
+<p>生成密码文件：<code>htpasswd -c ./mypasswd 用户名</code>，然后输入密码。这个存放的文件路径可以随意指定（<em><strong>这个文件的存放路径必须要让 Nginx 有权限访问到</strong></em>。可以放到 <code>/usr/local/share/mypasswd</code>）。</p>
+<h3 id="nginx-使用反向代理实现-ip-路径-访问多个-web-服务" tabindex="-1"><a class="header-anchor" href="#nginx-使用反向代理实现-ip-路径-访问多个-web-服务"><span>Nginx 使用反向代理实现 <code>ip + 路径</code> 访问多个 web 服务</span></a></h3>
+<p>frp 自带的路由真的只是路由，他是请求转发，不是代理。这个 locations 的值是你内网服务的路径。查看 issue 有解释。<a href="https://github.com/fatedier/frp/issues/2550">issue:2550</a>、<a href="https://github.com/fatedier/frp/issues/2258">issue:2258</a></p>
+<p>可以在内网使用 Nginx 进行代理。懒得实现了。</p>
+<h2 id="hugo-安装" tabindex="-1"><a class="header-anchor" href="#hugo-安装"><span>hugo 安装</span></a></h2>
+<p>mac</p>
+<p>下载压缩包，将 hugo 文件复制到 <code>/usr/local/bin</code> 目录下即可。运行 <code>hugo version</code> 查看是否安装成功</p>
+<pre><code class="language-toml">baseURL = ' https://example.org/ '
+languageCode = 'zh-cn'
+title = &quot;蓝狐狸的博客&quot;
+theme = 'FixIt'
+defaultContentLanguage = 'zh-cn'
+
+# 作者配置
+[params]
+  [params.author]
+    name = &quot;蓝狐狸&quot;
+    email = &quot; 111@qq.com &quot;
+    link = &quot;&quot;
+    avatar = &quot;/images/头像图片.jpg&quot;  # 图片放在 static/images 下
+
+# 搜索配置
+[params]
+  [params.search]
+    enable = true  # 启用即可
+    type = &quot;fuse&quot;
+    contentLength = 4000
+    placeholder = &quot;&quot;
+    maxResultLength = 10
+    snippetLength = 30
+    highlightTag = &quot;em&quot;
+    absoluteURL = false
+    [params.search.algolia]
+      index = &quot;&quot;
+      appID = &quot;&quot;
+      searchKey = &quot;&quot;
+    [params.search.fuse]
+      isCaseSensitive = false
+      minMatchCharLength = 2
+      findAllMatches = false
+      location = 0
+      threshold = 0.3
+      distance = 100
+      ignoreLocation = false
+      useExtendedSearch = false
+      ignoreFieldNorm = false
+
+# 顶部导航栏
+[params]
+  [params.header]
+    desktopMode = &quot;sticky&quot;
+    mobileMode = &quot;auto&quot;
+    [params.header.title]
+      logo = &quot;&quot;
+      name = &quot;BlueFox's Blog&quot;
+      pre = &quot;&quot;
+      post = &quot;&quot;
+      typeit = true  # 启用打字机效果
+    [params.header.subtitle]
+      name = &quot;&quot;
+      typeit = false
+  # Home page config
+  [params.home]
+    # amount of RSS pages
+    rss = 10
+    # Home page profile
+    [params.home.profile]
+      enable = true
+      # Gravatar Email for preferred avatar in home page
+      gravatarEmail = &quot;&quot;
+      # URL of avatar shown in home page
+      avatarURL = &quot;/images/头像图片.jpg&quot;  # 主页头像显示
+      # FixIt 0.2.17 | NEW identifier of avatar menu link
+      avatarMenu = &quot;tags&quot;  # 点击头像跳转到哪里，例如所有标签页
+      # title shown in home page (HTML format is supported)
+      title = &quot;蓝狐狸&quot;
+      # subtitle shown in home page
+      subtitle = &quot;&quot;
+      # whether to use typeit animation for subtitle
+      typeit = true
+      # whether to show social links
+      social = false  # 不要显示社交图标
+      # disclaimer (HTML format is supported)
+      disclaimer = &quot;&quot;
+    # Home page posts
+    [params.home.posts]
+      enable = true
+      # special amount of posts in each home posts page
+      paginate = 6
+
+</code></pre>
+<h2 id="win7-使用-smb-连接失败" tabindex="-1"><a class="header-anchor" href="#win7-使用-smb-连接失败"><span>win7 使用 smb 连接失败</span></a></h2>
+<p>问题：win7 系统连接 smb 服务器连失败</p>
+<p>解决方法： 单击“开始”→&quot;运行&quot;，输入 secpol.msc 后回车打开“<code>本地安全策略</code>”，在&quot;本地安全策略&quot;中依次打开&quot;本地策略&quot;→&quot;安全选项&quot;，然后从右侧列表中找到&quot;<code>网络安全：LAN 管理器身份验证级别</code>&quot;，把这个选项的值改为如下所示：<code>多个选项，挨个试试</code></p>
+<p><img src="/static/images/软件使用/images/image-20240818102525995.png" alt="" class="post-image"></p>
+<h2 id="jellyfin-安装和使用" tabindex="-1"><a class="header-anchor" href="#jellyfin-安装和使用"><span>jellyfin 安装和使用</span></a></h2>
+<p>jellyfin 安装</p>
+<p>客户端安装</p>
+<p>动漫设置</p>
+<p>视频和图片名称必须保持一致</p>
+<h2 id="foobar2000-安装" tabindex="-1"><a class="header-anchor" href="#foobar2000-安装"><span>foobar2000 安装</span></a></h2>
+<p>下载汉化的安装包： <a href="https://www.cnblogs.com/asionwu/p/18655158">https://www.cnblogs.com/asionwu/p/18655158</a></p>
+<p>下载主题安装包： <a href="https://github.com/dream7180/foobox-cn">https://github.com/dream7180/foobox-cn</a></p>
+<p>先安装 foobar2000 ，然后在安装主题。</p>
+<p>添加媒体库，然后重启</p>
+<p><img src="/static/images/软件使用/images/image-20250618091227764.png" alt="" class="post-image"></p>
+<h2 id="word-使用技巧" tabindex="-1"><a class="header-anchor" href="#word-使用技巧"><span>word 使用技巧</span></a></h2>
+<p>查找替换</p>
+<p><code>^p</code>：全部换行</p>
+<p><code>^#</code>：全部数字</p>
+<p><code>^$</code>：全部字母</p>
+<p>选中后，可以将全角数字和字母转为半角</p>
+<p><img src="/static/images/软件使用/images/image-20250627104054613.png" alt="" class="post-image"></p>
+<h2 id="星露谷-mod-推荐" tabindex="-1"><a class="header-anchor" href="#星露谷-mod-推荐"><span>星露谷 mod 推荐</span></a></h2>
+<p>1、安装 SMAPI：</p>
+<p>下载地址： <a href="https://www.nexusmods.com/stardewvalley/mods/2400">https://www.nexusmods.com/stardewvalley/mods/2400</a></p>
+<p>SMAPI - Stardew Modding API 是星露谷游戏的 mod 加载器，必须先安装这个，然后才可以安装其他模组。</p>
+<p>下载完成后解压，运行对应平台的脚本文件即可，没有报错，同时出现安装路径说明安装成功</p>
+<p><img src="/static/images/软件使用/images/image-20250711140518693.png" alt="" class="post-image"></p>
+<p>打开 steam，鼠标放置在星露谷游戏上面，点击右键，进入属性</p>
+<p><img src="/static/images/软件使用/images/image-20250711140823868.png" alt="" class="post-image"></p>
+<p>将 SMAPI 的安装路径粘贴到启动选项中，例如我的是 <code>&quot;D:\SteamLibrary\steamapps\common\Stardew Valley\StardewModdingAPI.exe&quot; %command%</code>。注意：双引号不要漏掉。</p>
+<p><img src="/static/images/软件使用/images/image-20250711140910506.png" alt="" class="post-image"></p>
+<p>启动游戏时，会弹出 cmd 运行窗口，没有报错的话说明运行正常，如果有报错可能是路径不对或者安装失败或者 mod 冲突等等。</p>
+<p>2、下载 mod</p>
+<p>mod 可以在 N 网下载： <a href="https://www.nexusmods.com/stardewvalley/mods/7098">https://www.nexusmods.com/stardewvalley/mods/7098</a></p>
+<p>下载时一般通过后缀的数字代码进行查找，例如 7098</p>
+<p>推荐安装的几个 mod</p>
+<ul>
+<li>Generic Mod Config Menu（5098）：来编辑其他模组的配置选项。（推荐必装）
+<ul>
+<li>使用方法<img src="/static/images/软件使用/images/image-20250710231908179.png" alt="" class="post-image"></li>
+</ul>
+</li>
+<li>UI Info Suite 2（7098）：可以显示各种信息。（推荐必装）</li>
+<li>Lookup Anything（541）：它可以按 F1 实时查看一些信息，省去了你去 wiki 搜的步骤。比如你可以在背包菜单的 npc 好感页签中，找到 npc，鼠标对准它然后 F1，就能看到他喜欢什么东西，讨厌什么东西，等等.</li>
+<li>Skip Fishing Minigame（2697）：跳过钓鱼的模组，省去了与鱼斗智斗勇的过程。</li>
+</ul>
+<p>其他：按需安装</p>
+<ul>
+<li>20391：另一个钓鱼模组，功能更多，可以灵活的进行设置。嫌麻烦没有安装。</li>
+<li>Chests Anywhere（518）:随时随地打开家中的仓库箱子。按下 B 键。（有点影响游戏体验）</li>
+<li>Convenient Inventory（10384）：快速的将背包的东西一键存储到宝箱仓库中，就是一键堆叠存放。和 518 搭配使用</li>
+</ul>
+<p>人物美化 mod</p>
+<p>Content Patcher（1915）</p>
+<h2 id="clash-verge-使用" tabindex="-1"><a class="header-anchor" href="#clash-verge-使用"><span>clash verge 使用</span></a></h2>
+<p>使用全局扩展脚本，添加额外的自定义规则</p>
+<pre><code class="language-JavaScript">// Define main function (script entry)
+
+function main(config, profileName) {
+  // 读取现有的规则
+  let oldRules = config.rules;
+  
+  // 定义新的规则
+  let newRules = [
+    &quot;DOMAIN-SUFFIX,hanime1.me,渔云CloudFisher&quot;,
+    &quot;DOMAIN-SUFFIX,batmhycyw.com,渔云CloudFisher&quot;,
+    // &quot;DOMAIN,www.googletagmanager.com,渔云CloudFisher&quot;,
+    // &quot;DOMAIN,www.google-analytics.com,渔云CloudFisher&quot;,
+    &quot;DOMAIN-SUFFIX,sxsy.org,渔云CloudFisher&quot;,
+    &quot;DOMAIN-SUFFIX,sxsy20.com,渔云CloudFisher&quot;
+  ];
+  
+  // 将新的规则添加到现有的规则中
+  oldRules = newRules.concat(oldRules);
+  
+  // 更新配置的规则
+  config.rules = oldRules;
+  
+  // 返回修改后的配置
+  return config;
+}
+
+</code></pre>
+
+            </article>
+        </main>
+
+        
+            <aside class="sidebar">
+                <div class="toc-container">
+                    <h3 class="toc-title">文章目录</h3>
+                    <nav id="toc">
+                        <ul class="toc-list"><li class="toc-item toc-level-2"><a href="#chrome-浏览器" class="toc-link">Chrome 浏览器</a></li><li class="toc-item toc-level-2"><a href="#electerm" class="toc-link">Electerm</a></li><li class="toc-item toc-level-2"><a href="#firefox-旧版" class="toc-link">Firefox-旧版</a></li><li class="toc-item toc-level-2"><a href="#密码管理" class="toc-link">密码管理</a></li><ul><li class="toc-item toc-level-3"><a href="#keepassxc" class="toc-link">KeepassXC</a></li><li class="toc-item toc-level-3"><a href="#keepass-2-android" class="toc-link">KeePass 2 Android</a></li></ul><li class="toc-item toc-level-2"><a href="#obsidian（1116）" class="toc-link">Obsidian（1.1.16）</a></li><ul><li class="toc-item toc-level-3"><a href="#安装插件（魔法上网安装）" class="toc-link">安装插件（魔法上网安装）</a></li><li class="toc-item toc-level-3"><a href="#问题" class="toc-link">问题</a></li><li class="toc-item toc-level-3"><a href="#使用技巧" class="toc-link">使用技巧</a></li></ul><li class="toc-item toc-level-2"><a href="#mvp-播放器" class="toc-link">MVP 播放器</a></li><ul><li class="toc-item toc-level-3"><a href="#实用脚本" class="toc-link">实用脚本</a></li></ul><li class="toc-item toc-level-2"><a href="#potplayer" class="toc-link">Potplayer</a></li><li class="toc-item toc-level-2"><a href="#typora_01118" class="toc-link">Typora_0.11.18</a></li><li class="toc-item toc-level-2"><a href="#搜狗输入法" class="toc-link">搜狗输入法</a></li><li class="toc-item toc-level-2"><a href="#去除坚果云右键新建选项" class="toc-link">去除坚果云右键新建选项</a></li><li class="toc-item toc-level-2"><a href="#重装系统驱动下载" class="toc-link">重装系统驱动下载</a></li><li class="toc-item toc-level-2"><a href="#耳机插入识别为扬声器导致声音很大" class="toc-link">耳机插入识别为扬声器导致声音很大</a></li><li class="toc-item toc-level-2"><a href="#openmediavault-系统安装和使用" class="toc-link">OpenMediaVault 系统安装和使用</a></li><ul><li class="toc-item toc-level-3"><a href="#安装-qbittorrent（docker-版）" class="toc-link">安装 qbittorrent（docker 版）</a></li><li class="toc-item toc-level-3"><a href="#自定义域名访问内网的-web-服务" class="toc-link">自定义域名访问内网的 web 服务</a></li><li class="toc-item toc-level-3"><a href="#不使用域名访问内网-web-服务" class="toc-link">不使用域名访问内网 web 服务</a></li><li class="toc-item toc-level-3"><a href="#安全访问设置" class="toc-link">安全访问设置</a></li><ul><li class="toc-item toc-level-4"><a href="#我的最终方案" class="toc-link">我的最终方案</a></li><li class="toc-item toc-level-4"><a href="#折腾之路" class="toc-link">折腾之路</a></li></ul><li class="toc-item toc-level-3"><a href="#nginx-使用反向代理实现-`ip-路径`-访问多个-web-服务" class="toc-link">Nginx 使用反向代理实现 `ip + 路径` 访问多个 web 服务</a></li></ul><li class="toc-item toc-level-2"><a href="#hugo-安装" class="toc-link">hugo 安装</a></li><li class="toc-item toc-level-2"><a href="#win7-使用-smb-连接失败" class="toc-link">win7 使用 smb 连接失败</a></li><li class="toc-item toc-level-2"><a href="#jellyfin-安装和使用" class="toc-link">jellyfin 安装和使用</a></li><li class="toc-item toc-level-2"><a href="#foobar2000-安装" class="toc-link">foobar2000 安装</a></li><li class="toc-item toc-level-2"><a href="#word-使用技巧" class="toc-link">word 使用技巧</a></li><li class="toc-item toc-level-2"><a href="#星露谷-mod-推荐" class="toc-link">星露谷 mod 推荐</a></li><li class="toc-item toc-level-2"><a href="#clash-verge-使用" class="toc-link">clash verge 使用</a></li></ul>
+                    </nav>
+                </div>
+            </aside>
+            
+
+    </div>
+
+    <button id="backToTop" class="back-to-top" aria-label="返回顶部">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 代码高亮 ---
+            hljs.highlightAll();
+
+            // --- 3. Mac 代码块构建逻辑 (保持不变) ---
+            const codeBlocks = document.querySelectorAll('.article-content pre');
+
+            codeBlocks.forEach(pre => {
+                const code = pre.querySelector('code');
+                if (!code || code.innerText.trim().length === 0) return;
+
+                // 获取语言
+                let language = 'CODE';
+                code.classList.forEach(cls => {
+                    if (cls.startsWith('language-') || (cls.startsWith('hljs') && cls !== 'hljs')) {
+                        language = cls.replace('language-', '').replace('hljs-', '').toUpperCase();
+                    }
+                });
+                const langMap = { 'JS': 'JAVASCRIPT', 'TS': 'TYPESCRIPT', 'PY': 'PYTHON', 'SH': 'BASH', 'YAML': 'YAML' };
+                if (langMap[language]) language = langMap[language];
+
+                // 创建容器
+                const macContainer = document.createElement('div');
+                macContainer.className = 'mac-code-block';
+
+                // 创建 Header
+                const headerElement = document.createElement('div');
+                headerElement.className = 'mac-code-header';
+
+                // Header 左侧
+                const headerLeft = document.createElement('div');
+                headerLeft.className = 'mac-header-left';
+                headerLeft.innerHTML = `
+                <div class="mac-dots">
+                    <div class="mac-dot red"></div>
+                    <div class="mac-dot yellow"></div>
+                    <div class="mac-dot green"></div>
+                </div>
+                <span class="lang-label">${language}</span>
+            `;
+
+                // Header 右侧
+                const headerActions = document.createElement('div');
+                headerActions.className = 'mac-header-actions';
+
+                // 复制按钮
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'mac-icon-btn copy-btn';
+                copyBtn.setAttribute('aria-label', '复制代码');
+                const copyIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                const successIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                copyBtn.innerHTML = copyIconSvg;
+
+                copyBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const textToCopy = code.innerText;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        copyBtn.innerHTML = successIconSvg;
+                        copyBtn.classList.add('copied');
+                        setTimeout(() => {
+                            copyBtn.innerHTML = copyIconSvg;
+                            copyBtn.classList.remove('copied');
+                        }, 2000);
+                    }).catch(err => console.error('复制失败:', err));
+                });
+
+                // 折叠按钮
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'mac-icon-btn toggle-btn';
+                toggleBtn.setAttribute('aria-label', '折叠/展开代码块');
+                toggleBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+                const toggleHandler = () => {
+                    macContainer.classList.toggle('collapsed');
+                };
+                toggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleHandler();
+                });
+                // 如果你想点击代码块的标题栏进行代码块折叠，就取消下面一行代码的注释
+                // headerElement.addEventListener('click', toggleHandler);
+
+                // 组装
+                headerActions.appendChild(copyBtn);
+                headerActions.appendChild(toggleBtn);
+                headerElement.appendChild(headerLeft);
+                headerElement.appendChild(headerActions);
+
+                const codeBody = document.createElement('div');
+                codeBody.className = 'mac-code-body';
+
+                const parent = pre.parentNode;
+                parent.insertBefore(macContainer, pre);
+                codeBody.appendChild(pre);
+
+                macContainer.appendChild(headerElement);
+                macContainer.appendChild(codeBody);
+            });
+
+
+            // 激活TOC
+            // --- 4. 目录激活状态逻辑 (TOC Active State) ---
+
+            // 1. 获取所有待观察的标题元素（H2 和 H3）
+            const articleHeadings = document.querySelectorAll('.article-content h2, .article-content h3 ,.article-content h4');
+            // 2. 获取所有目录链接
+            const tocLinks = document.querySelectorAll('#toc a');
+
+            // 【重要变量】用来存储当前激活的标题 ID，初始化为文章的第一个标题 ID (如果存在)
+            let currentActiveId = articleHeadings.length > 0 && articleHeadings[0].id ? articleHeadings[0].id : null;
+            if (currentActiveId) {
+                // 首次加载时，默认激活第一个链接
+                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.add('active');
+            }
+
+
+            // Intersection Observer 配置 (保持不变，或使用更通用的配置)
+            const observerOptions = {
+                root: null,
+                // 【关键配置】顶部偏移留给导航栏（-80px），底部偏移设置为 -70% 或 -80%
+                rootMargin: '-80px 0px -70% 0px',
+                threshold: 0
+            };
+
+            const observerCallback = (entries) => {
+
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+
+                        if (entry.target.id !== currentActiveId) {
+
+                            // 1. 清除旧状态
+                            if (currentActiveId) {
+                                document.querySelector(`.toc-link[href="#${currentActiveId}"]`)?.classList.remove('active');
+                            }
+
+                            // 2. 设置新状态
+                            currentActiveId = entry.target.id;
+                            const activeLink = document.querySelector(`.toc-link[href="#${currentActiveId}"]`);
+
+                            if (activeLink) {
+                                activeLink.classList.add('active');
+
+                                // 3. 【新增核心功能】：让激活的链接自动滚动到目录中间
+                                activeLink.scrollIntoView({
+                                    behavior: 'smooth', // 平滑滚动
+                                    block: 'center'     // 【关键】将元素对齐到其父容器的中心
+                                });
+                            }
+                        }
+                    }
+                });
+            };
+
+            // ... 创建并启动观察器 (保持不变)
+            const observer = new IntersectionObserver(observerCallback, observerOptions);
+            articleHeadings.forEach(heading => {
+                if (heading.id) {
+                    observer.observe(heading);
+                }
+            });
+
+        });
+    </script>
+</body>
+
+</html>
