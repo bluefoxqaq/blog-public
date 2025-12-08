@@ -50,8 +50,9 @@
     font-size: 0.95rem;
     margin-bottom: 30px;
     padding-bottom: 15px;
-    /* 在文章内容上面添加一条灰色的分割线 */
+    /* 在文章内容上面添加一条分割线 */
     /* border-bottom: 1px solid var(--border-color); */
+    border-bottom: dashed 5px #96bbf8;
 }
 
 .article-content {
@@ -69,7 +70,7 @@
     margin-top: 2em;
     padding-bottom: 10px;
     /* 在标题下方添加一条分割线*/
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid #96bbf8;
     letter-spacing: -0.015em;
 }
 
@@ -78,7 +79,7 @@
     margin-top: 1.5em;
     /* 【核心】在底部创建可控间距的虚线 */
     background-image: linear-gradient(to right,
-            var(--border-color) 75%,
+            #96bbf8 75%,
             /* 破折号的颜色和长度 */
             transparent 0%
             /* 破折号间的间隙 */
