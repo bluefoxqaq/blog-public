@@ -50,8 +50,7 @@
     font-size: 0.95rem;
     margin-bottom: 30px;
     padding-bottom: 15px;
-    /* 在文章内容上面添加一条分割线 */
-    /* border-bottom: 1px solid var(--border-color); */
+    /* 在文章内容上面添加一条分割线 蓝色的虚线*/
     border-bottom: dashed 5px #96bbf8;
 }
 
@@ -69,37 +68,40 @@
     font-size: 1.75rem;
     margin-top: 2em;
     padding-bottom: 10px;
-    /* 在标题下方添加一条分割线*/
-    border-bottom: 1px solid #96bbf8;
+    /* 在标题下方添加一条分割线 #96bbf8就是rgba(150, 187, 248) */
+    border-bottom: 2px solid rgba(150, 187, 248, 0.5);
     letter-spacing: -0.015em;
 }
 
 .article-content h3 {
     font-size: 1.4rem;
     margin-top: 1.5em;
-    /* 【核心】在底部创建可控间距的虚线 */
-    background-image: linear-gradient(to right,
-            #96bbf8 75%,
-            /* 破折号的颜色和长度 */
-            transparent 0%
-            /* 破折号间的间隙 */
-        );
-
-    /* 控制虚线位于底部，厚度 1px，重复模式 */
-    background-position: bottom;
-    background-size: 10px 1px;
-    /* 调整第一个值 (10px) 来控制破折号和间隙的总长度 */
+    padding-bottom: 10px;
+    /* 1. 设置背景图片为重复线性渐变 */
+    background-image: repeating-linear-gradient(to right,
+            /* 破折号颜色从 0px 开始 */
+            rgba(150, 187, 248, 0.5) 0,
+            /* 破折号在 8px 处结束 (长度 8px) */
+            rgba(150, 187, 248, 0.5) 8px,
+            /* 间隙从 8px 处开始 */
+            transparent 8px,
+            /* 间隙在 16px 处结束 (间隙长度 8px) */
+            transparent 16px);
+    /* 2. 设置背景尺寸：宽度为 (8px + 8px)，高度为边框厚度 2px */
+    background-size: 16px 2px;
+    /* 3. 设置背景位置：将渐变固定在元素的底部 */
+    background-position: left bottom;
+    /* 4. 确保背景不重复（默认是重复的，但为了代码清晰，可以加上） */
     background-repeat: repeat-x;
-    /* 确保标题和虚线之间有间距 */
-    padding-bottom: 8px;
 }
+
 .article-content h4 {
     /* 推荐大小：介于 h3 (1.4rem) 和 正文 (1.0rem) 之间 */
-    font-size: 1.25rem; 
+    font-size: 1.25rem;
     /* 保持标题顶部合理的间距 */
     margin-top: 1.2em;
     /* 可选：如果希望 h4 也收紧字距，但幅度略小于 h2/h3 */
-    letter-spacing: -0.01em; 
+    letter-spacing: -0.01em;
 }
 
 
