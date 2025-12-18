@@ -28,7 +28,6 @@
     <script src="/static/js/back-to-top.js"></script>
 
     <style>
-
         a {
             /* color: var(--primary-color); */
             text-decoration: none;
@@ -41,6 +40,34 @@
             text-decoration: underline;
         } */
 
+        /* 补丁 */
+
+
+        /* 强制所有文本、长链接和行内代码自动换行 */
+        .article-content {
+            word-wrap: break-word;
+            /* 兼容旧版本浏览器 */
+            overflow-wrap: break-word;
+            /* 现代浏览器标准 */
+            word-break: break-all;
+            /* 强制在任意字符间断行，防止长链接撑开 */
+        }
+
+        /* 专门针对行内代码块的修复 */
+        .article-content code:not(.hljs) {
+            white-space: pre-wrap;
+            /* 保留空格但允许自动换行 */
+            word-break: break-all;
+            /* 强制长代码断行 */
+        }
+
+        /* 专门针对文章内的链接修复 */
+        .article-content a {
+            word-break: break-all;
+        }
+
+
+        /* 补丁 */
 
         /* --- 页面主体布局 --- */
         .page-container {
@@ -320,7 +347,7 @@
         }
 
         .mac-code-body {
-            max-height: 2000px;
+            max-height: 20000px;
             opacity: 1;
             transition: all 0.3s ease-in-out;
             overflow: hidden;
@@ -350,43 +377,170 @@
             min-width: 0;
         }
 
-        @media (max-width: 1240px) {
+        /* --- 移动端专项适配修复补丁 --- */
+        @media (max-width: 768px) {
 
-            /* 当视口小于最大宽度时，调整 fixed 元素的 right 属性 */
-            .toc-container {
-                right: 20px;
-                /* 距离视口右侧 20px 间距 */
+            body,
+            html {
+                overflow-x: hidden;
+                /* 禁止水平滚动条 */
+                width: 100%;
             }
-        }
 
-        @media (max-width: 900px) {
-
-            /* 移动端恢复正常流 */
             .page-container {
-                flex-direction: column;
-                gap: 30px;
-            }
-
-            .sidebar {
-                width: 100%;
-            }
-
-            .toc-container {
-                position: static;
-                top: auto;
-                right: auto;
-                width: 100%;
-                max-height: none;
-                overflow: visible;
-            }
-
-            #toc {
-                overflow-y: visible;
-                padding-right: 0;
+                width: 100% !important;
+                max-width: 100vw !important;
+                overflow-x: hidden;
+                /* 确保容器不会被长内容撑开 */
+                display: block !important;
             }
 
             .main-content {
-                padding: 25px;
+                width: 100% !important;
+                box-sizing: border-box !important;
+                /* 确保 padding 不增加宽度 */
+            }
+
+            /* 1. 修复内容变窄：确保容器在移动端横向铺满 */
+            .page-container {
+                display: block !important;
+                /* 强制取消 flex，防止内容被挤扁 */
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 10px !important;
+                margin: 10px 0 !important;
+                box-sizing: border-box !important;
+            }
+
+            .main-content {
+                width: 100% !important;
+                padding: 20px !important;
+                box-shadow: none !important;
+                /* 移动端去掉阴影更清爽 */
+                border-radius: 12px !important;
+            }
+
+            /* 2. 隐藏原有的嵌入式目录侧边栏 */
+            .sidebar {
+                display: none !important;
+            }
+
+            /* 3. 导航栏横向排列修复 */
+            .header-content {
+                flex-direction: column !important;
+                gap: 8px !important;
+                padding: 10px !important;
+            }
+
+            .nav-links {
+                display: flex !important;
+                flex-direction: row !important;
+                /* 强制横向 */
+                justify-content: center !important;
+                gap: 20px !important;
+                margin-top: 5px !important;
+            }
+
+            /* 4. 浮动按钮定位优化：防止重叠且确保可见 */
+            #backToTop,
+            .back-to-top {
+                display: flex !important;
+                /* 强制显示 */
+                bottom: 25px !important;
+                right: 20px !important;
+                z-index: 1002 !important;
+                /* 层级高于弹窗 */
+            }
+
+            #mobileTocBtn {
+                display: flex !important;
+                /* 仅在有目录时由 JS 控制显示 */
+                position: fixed !important;
+                bottom: 85px !important;
+                /* 位于返回顶部上方 */
+                right: 20px !important;
+                width: 48px !important;
+                height: 48px !important;
+                background: #fff !important;
+                border: none !important;
+                border-radius: 50% !important;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+                align-items: center !important;
+                justify-content: center !important;
+                z-index: 1002 !important;
+                cursor: pointer;
+            }
+
+            /* 5. 目录弹窗优化 */
+            .mobile-toc-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.6);
+                z-index: 2000;
+                /* 弹窗层级最高 */
+                display: none;
+                justify-content: center;
+                align-items: flex-end;
+            }
+
+            .mobile-toc-card {
+                background: #fff;
+                width: 100%;
+                max-height: 75vh;
+                /* 目录过多时限制高度 */
+                border-radius: 20px 20px 0 0;
+                padding: 20px;
+                overflow-y: auto;
+                /* 允许内部滚动 */
+                box-sizing: border-box;
+            }
+        }
+
+        /* 桌面端隐藏移动端专用按钮 */
+        @media (min-width: 901px) {
+            #mobileTocBtn {
+                display: none !important;
+            }
+        }
+
+        /* --- 行内代码块溢出修复 --- */
+        .article-content code:not(.hljs) {
+            /* 1. 允许单词内断行，防止长命令撑破容器 */
+            word-break: break-all !important;
+
+            /* 2. 正常处理空格并允许换行 */
+            white-space: normal !important;
+
+            /* 3. 确保它是行内显示，而不是块状 */
+            display: inline !important;
+
+            /* 4. 解决显示不全：防止内边距挤出屏幕 */
+            padding: 2px 4px !important;
+            margin: 0 2px !important;
+
+            /* 5. 确保背景和圆角在换行时也能正常衔接 */
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+        }
+
+        /* 防止代码块所在的段落被撑开 */
+        .article-content p,
+        .article-content li {
+            overflow-wrap: break-word !important;
+            word-break: break-all !important;
+        }
+
+        /* 移动端特殊强制：确保容器绝对不会出现横向滚动 */
+        @media (max-width: 900px) {
+
+            .main-content,
+            .article-content {
+                overflow-x: hidden !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
             }
         }
     </style>
@@ -636,6 +790,27 @@ public class CookieFilter {
         </svg>
     </button>
 
+    <button id="mobileTocBtn" aria-label="查看目录">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+    </button>
+
+    <div id="mobileTocOverlay" class="mobile-toc-overlay">
+        <div class="mobile-toc-card">
+            <div
+                style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom:1px solid #eee; padding-bottom:10px;">
+                <strong style="font-size:1.1rem; color:#333;">文章目录</strong>
+                <span id="closeMobileToc"
+                    style="cursor:pointer; font-size:1.8rem; color:#999; line-height:1;">&times;</span>
+            </div>
+            <div id="mobileTocContent"></div>
+        </div>
+    </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             // --- 1. 代码高亮 ---
@@ -799,6 +974,52 @@ public class CookieFilter {
                 }
             });
 
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mobileBtn = document.getElementById('mobileTocBtn');
+            const overlay = document.getElementById('mobileTocOverlay');
+            const closeBtn = document.getElementById('closeMobileToc');
+            const mobileContent = document.getElementById('mobileTocContent');
+            const sourceToc = document.getElementById('toc'); // 对应你 EJS 里的 <nav id="toc">
+
+            // 安全检查：如果页面没有目录内容，直接彻底移除移动端按钮
+            if (!sourceToc || sourceToc.innerText.trim().length === 0) {
+                if (mobileBtn) mobileBtn.remove();
+                return;
+            }
+
+            // 将桌面端目录内容克隆到移动端弹窗中
+            mobileContent.innerHTML = sourceToc.innerHTML;
+
+            // 打开弹窗逻辑
+            mobileBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                overlay.style.display = 'flex';
+                document.body.style.overflow = 'hidden'; // 锁定背景滚动
+            });
+
+            // 关闭函数
+            const hideMobileToc = () => {
+                overlay.style.display = 'none';
+                document.body.style.overflow = ''; // 恢复滚动
+            };
+
+            closeBtn.addEventListener('click', hideMobileToc);
+
+            // 点击背景遮罩关闭
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) hideMobileToc();
+            });
+
+            // 点击目录链接后自动跳转并关闭弹窗
+            mobileContent.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', () => {
+                    setTimeout(hideMobileToc, 100);
+                });
+            });
         });
     </script>
 </body>
