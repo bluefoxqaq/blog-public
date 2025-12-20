@@ -377,6 +377,33 @@
             min-width: 0;
         }
 
+        /* --- 行内代码块溢出修复 --- */
+        .article-content code:not(.hljs) {
+            /* 1. 允许单词内断行，防止长命令撑破容器 */
+            word-break: break-all !important;
+
+            /* 2. 正常处理空格并允许换行 */
+            white-space: normal !important;
+
+            /* 3. 确保它是行内显示，而不是块状 */
+            display: inline !important;
+
+            /* 4. 解决显示不全：防止内边距挤出屏幕 */
+            padding: 2px 4px !important;
+            margin: 0 2px !important;
+
+            /* 5. 确保背景和圆角在换行时也能正常衔接 */
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+        }
+
+        /* 防止代码块所在的段落被撑开 */
+        .article-content p,
+        .article-content li {
+            overflow-wrap: break-word !important;
+            word-break: break-all !important;
+        }
+
         /* --- 移动端专项适配修复补丁 --- */
         @media (max-width: 768px) {
 
@@ -385,6 +412,14 @@
                 overflow-x: hidden;
                 /* 禁止水平滚动条 */
                 width: 100%;
+            }
+
+            /* 移动端特殊强制：确保容器绝对不会出现横向滚动 */
+            .main-content,
+            .article-content {
+                overflow-x: hidden !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
             }
 
             .page-container {
@@ -500,47 +535,16 @@
         }
 
         /* 桌面端隐藏移动端专用按钮 */
-        @media (min-width: 901px) {
-            #mobileTocBtn {
+        @media (min-width: 769px) {
+
+            /* 强制隐藏移动端的 按钮、遮罩层、弹窗容器 */
+            #mobileTocBtn,
+            #mobileTocOverlay,
+            .mobile-toc-overlay {
                 display: none !important;
-            }
-        }
-
-        /* --- 行内代码块溢出修复 --- */
-        .article-content code:not(.hljs) {
-            /* 1. 允许单词内断行，防止长命令撑破容器 */
-            word-break: break-all !important;
-
-            /* 2. 正常处理空格并允许换行 */
-            white-space: normal !important;
-
-            /* 3. 确保它是行内显示，而不是块状 */
-            display: inline !important;
-
-            /* 4. 解决显示不全：防止内边距挤出屏幕 */
-            padding: 2px 4px !important;
-            margin: 0 2px !important;
-
-            /* 5. 确保背景和圆角在换行时也能正常衔接 */
-            box-decoration-break: clone;
-            -webkit-box-decoration-break: clone;
-        }
-
-        /* 防止代码块所在的段落被撑开 */
-        .article-content p,
-        .article-content li {
-            overflow-wrap: break-word !important;
-            word-break: break-all !important;
-        }
-
-        /* 移动端特殊强制：确保容器绝对不会出现横向滚动 */
-        @media (max-width: 900px) {
-
-            .main-content,
-            .article-content {
-                overflow-x: hidden !important;
-                width: 100% !important;
-                box-sizing: border-box !important;
+                visibility: hidden !important;
+                pointer-events: none !important;
+                /* 防止隐形点击 */
             }
         }
     </style>
