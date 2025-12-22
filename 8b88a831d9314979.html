@@ -70,16 +70,7 @@
         /* 补丁 */
 
         /* --- 页面主体布局 --- */
-        .page-container {
-            display: flex;
-            max-width: 1400px;
-            margin: 18px auto;
-            /*改变与顶部导航栏的间距*/
-            padding: 0 20px;
-            gap: 40px;
-            align-items: flex-start;
-            position: relative;
-        }
+
 
         /* 【美化 3】卡片阴影和交互优化 */
         .main-content {
@@ -406,6 +397,32 @@
 
         /* --- 移动端专项适配修复补丁 --- */
         @media (max-width: 768px) {
+            .header-content {
+                flex-direction: row;
+                gap: 8px;
+                padding: 0 10px;
+            }
+
+            .nav-links {
+                display: flex;
+                /* margin-top: 10px; */
+            }
+
+            .nav-links a {
+                margin: 0 1px;
+                white-space: nowrap
+            }
+
+            .search-wrapper {
+                width: 100%;
+            }
+
+            .site-title {
+                flex-shrink: 0;
+                /* 调整标题与搜索框的距离 */
+                margin-right: 2px;
+                font-size: 1.1rem;
+            }
 
             body,
             html {
@@ -422,18 +439,23 @@
                 box-sizing: border-box !important;
             }
 
-            .page-container {
-                width: 100% !important;
-                max-width: 100vw !important;
-                overflow-x: hidden;
-                /* 确保容器不会被长内容撑开 */
-                display: block !important;
-            }
-
             .main-content {
                 width: 100% !important;
                 box-sizing: border-box !important;
                 /* 确保 padding 不增加宽度 */
+            }
+
+            .header {
+                position: fixed !important;
+                /* 核心：强制固定 */
+                top: 0 !important;
+                /* 核心：粘在顶部 */
+                left: 0;
+                width: 100%;
+                z-index: 2001 !important;
+                /* 核心：确保层级高于文章内容和目录弹窗 */
+                background: #ffffff;
+                /* 确保背景不透明，防止内容透出来 */
             }
 
             /* 1. 修复内容变窄：确保容器在移动端横向铺满 */
@@ -443,8 +465,14 @@
                 width: 100% !important;
                 max-width: 100% !important;
                 padding: 0 10px !important;
-                margin: 10px 0 !important;
+                margin-bottom: 10px;
+                margin-top: 80px;
+                /* 核心：调整这个参数，防止标题被导航栏遮住 */
                 box-sizing: border-box !important;
+                overflow-x: hidden;
+                gap: 40px;
+                align-items: flex-start;
+                position: relative;
             }
 
             .main-content {
@@ -458,22 +486,6 @@
             /* 2. 隐藏原有的嵌入式目录侧边栏 */
             .sidebar {
                 display: none !important;
-            }
-
-            /* 3. 导航栏横向排列修复 */
-            .header-content {
-                flex-direction: column !important;
-                gap: 8px !important;
-                padding: 10px !important;
-            }
-
-            .nav-links {
-                display: flex !important;
-                flex-direction: row !important;
-                /* 强制横向 */
-                justify-content: center !important;
-                gap: 20px !important;
-                margin-top: 5px !important;
             }
 
             /* 4. 浮动按钮定位优化：防止重叠且确保可见 */
